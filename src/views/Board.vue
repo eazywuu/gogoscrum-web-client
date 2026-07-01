@@ -1,245 +1,19 @@
-<template>
-  <div :class="`big-board-body ${boardTheme}`" v-loading="loading">
-    <draggable
-      v-if="issueGroups?.length"
-      v-model="issueGroups"
-      class="issue-group-draggable-box"
-      handle=".column-header"
-      ghost-class="drop-target-ghost-class"
-      animation="200"
-      delay="200"
-      delayOnTouchOnly="true"
-      group="issueGroup"
-      @start="drag = true"
-      item-key="id"
-      @end="groupMoveEnding">
-      <template #item="{ element, index }">
-        <div :class="`issue-group-column ${element.justModified ? 'blinking-group' : ''}`">
-          <div class="column-header" :title="$t('board.group.dragToMove')">
-            <div class="flex flex-grow justify-between">
-              <div class="column-title-container">
-                <div class="column-title">{{ element.label }}</div>
-                <span v-if="element.status == 'DONE'" class="iconfont icon-check"></span>
-                <div
-                  class="issue-count"
-                  :title="
-                    $t('board.group.issueCount', {
-                      issueCount: issuesOnBoard[index]?.issues?.length || 0
-                    })
-                  ">
-                  {{ issuesOnBoard[index]?.issues?.length || 0 }}
-                </div>
-              </div>
-              <div
-                v-if="sumColumnStoryPoints(element.id) != null"
-                class="story-point-tag"
-                :title="
-                  $t('board.group.pointCount', {
-                    pointCount: sumColumnStoryPoints(element.id)
-                  })
-                ">
-                {{ sumColumnStoryPoints(element.id) }}
-              </div>
-            </div>
-            <div class="column-icons" v-if="project.isDeveloper">
-              <el-icon
-                class="issue-group-action"
-                :title="$t('board.group.newIssue')"
-                @click.stop="newFastIssue(index, element)">
-                <Plus />
-              </el-icon>
-              <el-dropdown size="default" trigger="click">
-                <el-icon class="issue-group-action"><MoreFilled :title="$t('common.more')" /></el-icon>
-                <template #dropdown>
-                  <el-dropdown-menu>
-                    <el-dropdown-item icon="Edit" @click.native="editIssueGroup(element, index)">
-                      {{ $t('board.group.rename') }}
-                    </el-dropdown-item>
-                    <el-dropdown-item
-                      :icon="element.miniMode ? 'FolderOpened' : 'Folder'"
-                      @click.native="toggleMiniMode(element, index, !element.miniMode)">
-                      {{ element.miniMode ? $t('board.group.expandAll') : $t('board.group.collapseAll') }}
-                    </el-dropdown-item>
-                    <el-dropdown-item
-                      v-if="element.status == 'DONE'"
-                      icon="DocumentChecked"
-                      @click.native="generateReleaseNotes(index, element)"
-                      >{{ $t('board.group.releaseNotes') }}</el-dropdown-item
-                    >
-
-                    <el-dropdown-item>
-                      <el-dropdown placement="right-start">
-                        <div class="submenu-row">
-                          <div class="flex">
-                            <el-icon><Sort /></el-icon>{{ $t('board.group.sortBy') }}
-                          </div>
-                          <el-icon class="suffix-icon"><CaretRight /></el-icon>
-                        </div>
-                        <template #dropdown>
-                          <el-dropdown-menu>
-                            <el-dropdown-item
-                              v-for="sortType in Object.keys(dict.issueSortTypes)"
-                              :key="sortType"
-                              @click.native="sortIssues(index, sortType)">
-                              {{ $t(`issueSortTypes.${sortType}`) }}
-                            </el-dropdown-item>
-                          </el-dropdown-menu>
-                        </template>
-                      </el-dropdown>
-                    </el-dropdown-item>
-                    <el-dropdown-item>
-                      <el-dropdown placement="right-start">
-                        <div class="submenu-row">
-                          <div class="flex">
-                            <el-icon><Right /></el-icon>{{ $t('board.group.moveAll') }}
-                          </div>
-                          <el-icon class="suffix-icon"><CaretRight /></el-icon>
-                        </div>
-                        <template #dropdown>
-                          <el-dropdown-menu>
-                            <el-dropdown-item
-                              v-for="targetSprint in project.sprints"
-                              :key="targetSprint.id"
-                              :disabled="targetSprint.id === sprint.id"
-                              @click.native="moveAllIssues(index, targetSprint)">
-                              {{ targetSprint.name }}
-                            </el-dropdown-item>
-                          </el-dropdown-menu>
-                        </template>
-                      </el-dropdown>
-                    </el-dropdown-item>
-                    <el-dropdown-item
-                      v-if="!element.builtIn"
-                      icon="Delete"
-                      @click.native="deleteIssueGroup(element, index)">
-                      {{ $t('common.delete') }}
-                    </el-dropdown-item>
-                  </el-dropdown-menu>
-                </template>
-              </el-dropdown>
-            </div>
-          </div>
-          <div class="issue-card-list">
-            <draggable
-              v-if="issuesOnBoard[index]"
-              v-model="issuesOnBoard[index].issues"
-              :id="element.id"
-              class="issue-draggable-box"
-              group="issue"
-              draggable=".issue-card-wrapper"
-              ghost-class="drop-target-ghost-class"
-              animation="200"
-              delay="50"
-              delayOnTouchOnly="true"
-              @change="changeIssueGroup"
-              @start="drag = true"
-              item-key="id"
-              @end="issueMoveEnding">
-              <template #item="{ element, index }">
-                <div :class="`issue-card-wrapper ${element.justModified ? 'blinking' : ''}`">
-                  <issue-card
-                    :issueDetails="element"
-                    :project="project"
-                    @updateIssue="issueUpdated"
-                    @deleteIssue="issueDeleted"
-                    @issueCloned="issueCloned"
-                    @issueLinked="issueLinked"
-                    @issueUnlinked="issueUnlinked"></issue-card>
-                </div>
-              </template>
-              <template #footer>
-                <issue-fast-edit
-                  v-if="fastIssueEditorVisibilities[index]?.visible"
-                  :issue="issue"
-                  :projectId="projectId"
-                  id="issue-fast-edit-form"
-                  @confirm="newIssueCreated"
-                  @close="closeAllFastIssueEditor"></issue-fast-edit>
-              </template>
-            </draggable>
-          </div>
-        </div>
-      </template>
-    </draggable>
-    <div class="empty-column">
-      <div class="issue-group-creator" @click="createIssueGroup" v-if="$route.params.sprintId && project.isDeveloper">
-        <el-icon><Plus /></el-icon>
-        <span class="create-issue-group-tag">{{ $t('board.group.new') }}</span>
-      </div>
-    </div>
-    <issue-group-edit
-      v-if="issueGroupEditVisible"
-      :originalIssueGroup="originalIssueGroup"
-      :originalProject="project"
-      :issuesOnBoard="editingGroupIssues"
-      @issueGroupEditClosed="issueGroupEditClosed"
-      @issueGroupSaved="issueGroupSaved"
-      @issueGroupDeleted="issueGroupDeleted">
-    </issue-group-edit>
-    <issue-edit
-      v-if="editingIssueId"
-      :editIssueId="editingIssueId"
-      :projectId="projectId"
-      @issueFormClosed="issueDialogClosed"
-      @onIssueUpdated="issueUpdated"
-      @onIssueDeleted="issueDeleted"
-      @onIssueLinked="issueLinked"
-      @onIssueUnlinked="issueUnlinked" />
-    <el-dialog
-      :title="$t('board.release.dialogTitle')"
-      v-model="releaseNotesDialogVisible"
-      :fullscreen="isInMobile"
-      :draggable="true"
-      width="740px"
-      top="5vh">
-      <div class="release-notes" ref="releaseNotesContainer">
-        <div class="title">
-          {{
-            $t('board.release.pageTitle', {
-              sprintName: sprint.name,
-              releaseDate: sprint.endDateFormatted || new Date().toLocaleDateString()
-            })
-          }}
-        </div>
-        <br />
-        <template v-for="(doneIssues, type) in doneIssuesGroupedByType">
-          <div v-if="doneIssues.length" :key="type" class="note-group">
-            <div v-if="type === 'REQUIREMENT'" class="sub-title">{{ $t('board.release.feature') }}</div>
-            <div v-if="type === 'TASK'" class="sub-title">{{ $t('board.release.enhance') }}</div>
-            <div v-if="type === 'BUG'" class="sub-title">{{ $t('board.release.fix') }}</div>
-            <ul>
-              <li v-for="doneIssue in doneIssues" :key="doneIssue.id" class="issue-note">{{ doneIssue.name }}</li>
-            </ul>
-          </div>
-        </template>
-      </div>
-      <template #footer>
-        <el-button size="default" text icon="CopyDocument" @click="copyReleaseNotes">
-          {{ $t('board.release.copy') }}
-        </el-button>
-        <el-button size="default" type="primary" @click="releaseNotesDialogVisible = false">
-          {{ $t('common.close') }}
-        </el-button>
-      </template>
-    </el-dialog>
-  </div>
-</template>
 <script>
-import { sprintApi } from '@/api/sprint.js'
-import { projectApi } from '@/api/project.js'
-import { issueGroupApi } from '@/api/issueGroup.js'
-import { issueApi } from '@/api/issue'
-import utils from '../utils/util'
-import ReconnectingWebSocket from 'reconnecting-websocket'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import dayjs from 'dayjs'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { htmlToText } from 'html-to-text'
+import ReconnectingWebSocket from 'reconnecting-websocket'
+import draggable from 'vuedraggable'
+import { issueApi } from '@/api/issue'
+import { issueGroupApi } from '@/api/issueGroup.js'
+import { projectApi } from '@/api/project.js'
+import { sprintApi } from '@/api/sprint.js'
 import IssueCard from '@/components/issue/IssueCard.vue'
+import IssueEdit from '@/components/issue/IssueEdit.vue'
 import IssueFastEdit from '@/components/issue/IssueFastEdit.vue'
 import IssueGroupEdit from '@/components/issue/IssueGroupEdit.vue'
-import IssueEdit from '@/components/issue/IssueEdit.vue'
-import draggable from 'vuedraggable'
 import dict from '@/locales/zh-cn/dict.json'
-import { htmlToText } from 'html-to-text'
+import utils from '../utils/util'
 import '@/styles/board.less'
 
 export default {
@@ -249,19 +23,19 @@ export default {
     IssueFastEdit,
     IssueGroupEdit,
     IssueEdit,
-    draggable
+    Draggable: draggable,
   },
   inject: ['reload'],
   data() {
     return {
-      dict: dict,
+      dict,
       boardTheme: 'sticky-note',
       currentUser: this.$store.get('user'),
       isInMobile: utils.isInMobile(),
       project: {},
       projectId: null,
       sprint: {
-        issues: []
+        issues: [],
       },
       originalIssueGroup: {},
       sprintId: null,
@@ -281,7 +55,7 @@ export default {
       filter: null,
       rsocket: null,
       loading: false,
-      editingIssueId: null
+      editingIssueId: null,
     }
   },
   computed: {
@@ -289,14 +63,14 @@ export default {
       return function (groupLabel) {
         return this.calculateStoryPoints(groupLabel)
       }
-    }
+    },
   },
   watch: {
     $route(to, from) {
       if (to.name === 'Board') {
         this.init()
       }
-    }
+    },
   },
   created() {
     this.boardTheme = this.currentUser.preference?.theme || 'sticky-note'
@@ -329,7 +103,7 @@ export default {
     window.removeEventListener('beforeunload', this.closeSocket)
     this.closeSocket()
   },
-  beforeDestroy() {
+  beforeUnmount() {
     console.log('Board destorying...')
     this.closeSocket()
   },
@@ -350,14 +124,16 @@ export default {
           this.projectId = projectId
           this.sprintId = sprintId
           this.loadProject(true)
-        } else if (sprintId) {
+        }
+        else if (sprintId) {
           // Otherwise only load the sprint
           console.log('Sprint changed, reloading sprint...')
           this.projectId = projectId
           this.sprintId = sprintId
           this.loadSprintAndInit(true)
         }
-      } else {
+      }
+      else {
         console.warn('Project ID is missing in URL')
       }
     },
@@ -371,7 +147,8 @@ export default {
 
           if (!this.sprintId || this.sprintId === 'default') {
             this.showLastViewedOrDefaultSprint()
-          } else {
+          }
+          else {
             this.loadSprintAndInit(loadSprintAsWell)
           }
         })
@@ -381,7 +158,8 @@ export default {
       if (this.sprintId && loadSprintAsWell) {
         this.loadSprintById()
         this.initWebSocket()
-      } else {
+      }
+      else {
         this.loading = false
       }
 
@@ -404,10 +182,11 @@ export default {
 
         this.$router.replace({
           name: 'Board',
-          params: { projectId: this.projectId, sprintId: this.sprintId }
+          params: { projectId: this.projectId, sprintId: this.sprintId },
         })
         this.reload()
-      } else {
+      }
+      else {
         console.warn('Project contains no sprint')
       }
     },
@@ -468,17 +247,18 @@ export default {
           }
 
           if (issueFilter.assignees.length) {
-            assigneeMatch = issueFilter.assignees.some((assginee) => issue.owner?.id === assginee.id)
+            assigneeMatch = issueFilter.assignees.some(assginee => issue.owner?.id === assginee.id)
           }
 
           if (issueFilter.tags.length) {
-            tagMatch = issueFilter.tags.some((filterTag) => issue.tags.some((issueTag) => issueTag.id === filterTag.id))
+            tagMatch = issueFilter.tags.some(filterTag => issue.tags.some(issueTag => issueTag.id === filterTag.id))
           }
 
           return typeMatch && priorityMatch && assigneeMatch && dueTimePastMatch && tagMatch
         })
         this.filter = issueFilter
-      } else {
+      }
+      else {
         this.sprint.issues = this.allIssues
         this.filter = null
       }
@@ -487,7 +267,7 @@ export default {
     },
     calculateRole() {
       this.project.isDeveloper = false
-      let projectMember = this.project.projectMembers.filter((member) => member.user.id == this.currentUser.id)[0]
+      let projectMember = this.project.projectMembers.filter(member => member.user.id == this.currentUser.id)[0]
       if (projectMember.role == 'OWNER' || projectMember.role == 'DEVELOPER') {
         this.project.isDeveloper = true
       }
@@ -497,7 +277,7 @@ export default {
       this.issueGroups.forEach((group) => {
         let groupVisible = {
           id: group.id,
-          visible: false
+          visible: false,
         }
         this.fastIssueEditorVisibilities.push(groupVisible)
       })
@@ -511,30 +291,32 @@ export default {
 
       this.issueGroups.forEach((issueGroup) => {
         if (this.sprint.issues != null) {
-          let issues = this.sprint.issues.filter((issue) => issue.issueGroup && issue.issueGroup.id === issueGroup.id)
+          let issues = this.sprint.issues.filter(issue => issue.issueGroup && issue.issueGroup.id === issueGroup.id)
           this.issuesOnBoard.push({
             id: issueGroup.id,
-            issues: issues
+            issues,
           })
         }
       })
     },
     findColumn(groupId) {
-      const column = this.issuesOnBoard.find((group) => group.id === groupId)
+      const column = this.issuesOnBoard.find(group => group.id === groupId)
       if (column) {
         return column.issues
-      } else {
+      }
+      else {
         console.warn('Issue group not found on board:', groupId)
         return []
       }
     },
     insertIssueIntoColumn(sourceIssue, clonedIssue) {
       const columnIssues = this.findColumn(sourceIssue.issueGroup.id)
-      const issueIndex = columnIssues.findIndex((i) => i.id === sourceIssue.id)
+      const issueIndex = columnIssues.findIndex(i => i.id === sourceIssue.id)
       if (issueIndex >= 0) {
         // Insert right after the source issue
         columnIssues.splice(issueIndex + 1, 0, clonedIssue)
-      } else {
+      }
+      else {
         // Otherwise append to the bottom
         columnIssues.push(clonedIssue)
       }
@@ -543,32 +325,36 @@ export default {
       const columnIssues = this.findColumn(issue.issueGroup.id)
       if (columnIssues) {
         columnIssues.push(issue)
-      } else {
+      }
+      else {
         console.warn('Issue group not found on board to append:', issue.issueGroup.id)
       }
     },
     replaceIssueInColumn(issue) {
       const columnIssues = this.findColumn(issue.issueGroup.id)
-      const issueIndex = columnIssues.findIndex((i) => i.id === issue.id)
+      const issueIndex = columnIssues.findIndex(i => i.id === issue.id)
       if (issueIndex >= 0) {
         columnIssues.splice(issueIndex, 1, issue)
-      } else {
+      }
+      else {
         console.warn('Issue not found on board to refresh:', issue)
       }
     },
     deleteIssueFromColumn(issue) {
       const columnIssues = this.findColumn(issue.issueGroup.id)
-      const issueIndex = columnIssues.findIndex((i) => i.id === issue.id)
+      const issueIndex = columnIssues.findIndex(i => i.id === issue.id)
       if (issueIndex >= 0) {
         columnIssues.splice(issueIndex, 1)
-      } else {
+      }
+      else {
         console.warn('Issue not found on board for deletion:', issue)
       }
     },
     formatIssue(issue) {
       if (issue.dueTime) {
         issue.dueTimeFormatted = dayjs(issue.dueTime).format('YYYY-MM-DD  HH:mm')
-      } else {
+      }
+      else {
         issue.dueTimeFormatted = ''
       }
 
@@ -587,7 +373,8 @@ export default {
 
         if (dueTime.isBefore(now)) {
           issue.dueTimePast = true
-        } else if (dueTime.isBefore(now.add(1, 'day'))) {
+        }
+        else if (dueTime.isBefore(now.add(1, 'day'))) {
           issue.dueTimeAlmost = true
         }
       }
@@ -603,7 +390,7 @@ export default {
               if (!sum) {
                 sum = 0
               }
-              sum += parseFloat(issues[i].storyPoints)
+              sum += Number.parseFloat(issues[i].storyPoints)
             }
           }
         }
@@ -636,7 +423,7 @@ export default {
         }
       }
     },
-    scrollToFastIssueForm: function () {
+    scrollToFastIssueForm() {
       document.querySelector('#issue-fast-edit-form .create-issue-btn').scrollIntoView()
     },
     newIssueCreated(issue) {
@@ -659,7 +446,8 @@ export default {
         this.issue = evt.added.element
         this.issue.seq = evt.added.newIndex
         this.issue.sprint = { id: this.sprintId }
-      } else if (evt.moved) {
+      }
+      else if (evt.moved) {
         this.issue = evt.moved.element
         this.issue.seq = evt.moved.newIndex
         this.issue.sprint = { id: this.sprintId }
@@ -672,19 +460,24 @@ export default {
       const priorityOrders = ['CRITICAL', 'MAJOR', 'NORMAL', 'LOW', 'TRIVIAL']
       const issueTypeOrders = ['REQUIREMENT', 'TASK', 'BUG']
 
-      issues.sort(function (issue1, issue2) {
+      issues.sort((issue1, issue2) => {
         if (sortType == 'PRIORITY') {
           result = priorityOrders.indexOf(issue1.priority) - priorityOrders.indexOf(issue2.priority)
-        } else if (sortType == 'TYPE') {
+        }
+        else if (sortType == 'TYPE') {
           result = issueTypeOrders.indexOf(issue1.type) - issueTypeOrders.indexOf(issue2.type)
-        } else if (sortType == 'CREATED_TIME') {
+        }
+        else if (sortType == 'CREATED_TIME') {
           result = issue1.id - issue2.id
-        } else if (sortType == 'STORY_POINT') {
+        }
+        else if (sortType == 'STORY_POINT') {
           result = issue2.storyPoints - issue1.storyPoints
-        } else if (sortType == 'ASSIGNEE') {
+        }
+        else if (sortType == 'ASSIGNEE') {
           if (issue1.owner?.nickname && issue2.owner?.nickname) {
             result = (issue1.owner?.nickname || '').localeCompare(issue2.owner?.nickname || '')
-          } else {
+          }
+          else {
             result = (issue2.owner?.nickname || '').localeCompare(issue1.owner?.nickname || '')
           }
         }
@@ -695,7 +488,7 @@ export default {
     },
     updateIssuesSeq(groupIndex) {
       let issues = JSON.parse(JSON.stringify(this.issuesOnBoard[groupIndex].issues))
-      let issueIds = issues.map((issue) => issue.id)
+      let issueIds = issues.map(issue => issue.id)
       issueApi
         .updateSeq(issueIds)
         .then(() => {
@@ -708,15 +501,16 @@ export default {
     },
     issueMoveEnding(evt) {
       this.drag = false
-      let targetGroupIndex = this.issueGroups.findIndex((group) => group.id === evt.to.id)
+      let targetGroupIndex = this.issueGroups.findIndex(group => group.id === evt.to.id)
 
       if (evt.to.id === evt.from.id && evt.oldIndex != evt.newIndex) {
         this.updateIssuesSeq(targetGroupIndex)
         this.issue = {}
-      } else if (evt.to.id === evt.from.id && evt.oldIndex === evt.newIndex) {
+      }
+      else if (evt.to.id === evt.from.id && evt.oldIndex === evt.newIndex) {
         this.issue = {}
-        return
-      } else {
+      }
+      else {
         let newGroup = this.issueGroups[targetGroupIndex]
         let oldGroup = JSON.parse(JSON.stringify(this.issue.issueGroup))
         this.issue.issueGroup = newGroup
@@ -738,13 +532,15 @@ export default {
       if (updatedIssue.sprint.id !== this.sprintId) {
         // If the issue is moved to another sprint, remove it from the current board
         this.deleteIssueFromColumn(updatedIssue)
-      } else {
-        const oldIssue = this.allIssues.find((issue) => issue.id === updatedIssue.id)
+      }
+      else {
+        const oldIssue = this.allIssues.find(issue => issue.id === updatedIssue.id)
         if (oldIssue && oldIssue.issueGroup.id !== updatedIssue.issueGroup.id) {
           // If the issue is moved to another group, remove it from the old group and add to the new group
           this.deleteIssueFromColumn(oldIssue)
           this.appendIssueIntoColumn(updatedIssue)
-        } else {
+        }
+        else {
           // Otherwise just refresh the issue in place
           this.replaceIssueInColumn(updatedIssue)
         }
@@ -757,7 +553,7 @@ export default {
       }
     },
     issueDeleted(issue) {
-      this.allIssues = this.allIssues.filter((i) => i.id !== issue.id)
+      this.allIssues = this.allIssues.filter(i => i.id !== issue.id)
       this.deleteIssueFromColumn(issue)
       ElMessage.success({ message: this.$t('board.msg.issueDeleted') })
     },
@@ -768,21 +564,23 @@ export default {
     },
     issueLinked(sourceIssue, targetIssueId) {
       this.replaceIssueInColumn(sourceIssue)
-      const targetIssue = this.sprint.issues.find((issue) => issue.id === targetIssueId)
+      const targetIssue = this.sprint.issues.find(issue => issue.id === targetIssueId)
       if (targetIssue) {
         targetIssue.linkedByIssues.push(sourceIssue)
         this.replaceIssueInColumn(targetIssue)
-      } else {
+      }
+      else {
         console.warn('Linked target issue is not in current sprint, ignored refreshing')
       }
     },
     issueUnlinked(sourceIssue, unlinkedIssue) {
       this.replaceIssueInColumn(sourceIssue)
-      const targetIssue = this.sprint.issues.find((issue) => issue.id === unlinkedIssue.id)
+      const targetIssue = this.sprint.issues.find(issue => issue.id === unlinkedIssue.id)
       if (targetIssue) {
-        targetIssue.linkedByIssues.filter((issue) => issue.id != sourceIssue.id)
+        targetIssue.linkedByIssues.filter(issue => issue.id != sourceIssue.id)
         this.replaceIssueInColumn(targetIssue)
-      } else {
+      }
+      else {
         console.warn('Linked target issue is not in current sprint, will not refresh it')
       }
     },
@@ -846,38 +644,41 @@ export default {
         let nofityMsg = ''
 
         if (socketMsg.eventType == 'ISSUE_CHANGED') {
-          let actionName = this.$t('eventActionTypes.' + socketMsg.actionType)
+          let actionName = this.$t(`eventActionTypes.${socketMsg.actionType}`)
 
           nofityMsg = this.$t('board.msg.socketMsg.issueChanged', {
             nickname: socketMsg.updatedByUserNickname,
             action: actionName,
-            code: socketMsg.sourceName
+            code: socketMsg.sourceName,
           })
 
           // Blink the changed issue card
           this.justModifiedIssueId = socketMsg.sourceId
-        } else if (socketMsg.eventType == 'ISSUE_SEQ_CHANGED') {
+        }
+        else if (socketMsg.eventType == 'ISSUE_SEQ_CHANGED') {
           nofityMsg = this.$t('board.msg.socketMsg.issueSeqChanged', {
             nickname: socketMsg.updatedByUserNickname,
-            group: socketMsg.sourceName
+            group: socketMsg.sourceName,
           })
 
           // Blink the changed group
           this.justModifiedGroupId = socketMsg.sourceId
-        } else if (socketMsg.eventType == 'ISSUE_GROUP_CHANGED') {
-          let actionName = this.$t('eventActionTypes.' + socketMsg.actionType)
+        }
+        else if (socketMsg.eventType == 'ISSUE_GROUP_CHANGED') {
+          let actionName = this.$t(`eventActionTypes.${socketMsg.actionType}`)
 
           nofityMsg = this.$t('board.msg.socketMsg.groupChanged', {
             nickname: socketMsg.updatedByUserNickname,
             action: actionName,
-            name: socketMsg.sourceName
+            name: socketMsg.sourceName,
           })
 
           // Blink the changed group
           this.justModifiedGroupId = socketMsg.sourceId
-        } else if (socketMsg.eventType == 'ISSUE_GROUP_SEQ_CHANGED') {
+        }
+        else if (socketMsg.eventType == 'ISSUE_GROUP_SEQ_CHANGED') {
           nofityMsg = this.$t('board.msg.socketMsg.groupSeqChanged', {
-            nickname: socketMsg.updatedByUserNickname
+            nickname: socketMsg.updatedByUserNickname,
           })
         }
 
@@ -893,12 +694,13 @@ export default {
             customClass: 'board-notification',
             position: 'bottom-left',
             onClick: () => this.notificationClicked(socketMsg),
-            duration: 5000
+            duration: 5000,
           })
 
           if (socketMsg.projectId) {
             this.loadProject(false)
-          } else {
+          }
+          else {
             this.loadSprintById()
           }
         }
@@ -937,7 +739,8 @@ export default {
         this.issuesOnBoard[index].issues.forEach((issue) => {
           issue.issueGroup = newIssueGroup
         })
-      } else {
+      }
+      else {
         this.issueGroups.push(newIssueGroup)
         this.initFastIssueEditorVisibilities()
         this.initIssues()
@@ -956,12 +759,12 @@ export default {
       })
     },
     copyReleaseNotes() {
-      let releaseNotesContainer = this.$refs['releaseNotesContainer']
+      let releaseNotesContainer = this.$refs.releaseNotesContainer
       let plainText = htmlToText(releaseNotesContainer.innerHTML)
 
       navigator.clipboard.writeText(plainText).then(() => {
         ElMessage.success({
-          message: this.$t('board.release.copied')
+          message: this.$t('board.release.copied'),
         })
       })
     },
@@ -972,8 +775,8 @@ export default {
         {
           type: 'warning',
           dangerouslyUseHTMLString: true,
-          draggable: true
-        }
+          draggable: true,
+        },
       )
         .then(() => {
           issueGroupApi.delete(issueGroup.id).then(() => {
@@ -990,7 +793,7 @@ export default {
       this.loadSprintById()
 
       ElMessage.success({
-        message: this.$t('issueGroupEdit.msg.deleteSuccess')
+        message: this.$t('issueGroupEdit.msg.deleteSuccess'),
       })
     },
     groupMoveEnding(event) {
@@ -1000,7 +803,7 @@ export default {
       }
     },
     updateGroupSeq() {
-      let issueGroupIds = this.issueGroups.map((issueGroup) => issueGroup.id)
+      let issueGroupIds = this.issueGroups.map(issueGroup => issueGroup.id)
       issueGroupApi.updateSeq(issueGroupIds).then(() => {
         // Put the newly sorted groups back to the project, in order to keep this sort when switched to another sprint
         this.project.issueGroups = this.issueGroups
@@ -1009,15 +812,272 @@ export default {
     },
     moveAllIssues(groupIndex, targetSprint) {
       let issues = this.issuesOnBoard[groupIndex].issues
-      let issueIds = issues.map((issue) => issue.id)
+      let issueIds = issues.map(issue => issue.id)
       issueApi.batchMove(targetSprint.id, issueIds).then((res) => {
-        this.sprint.issues = this.sprint.issues.filter((issue) => !issues.includes(issue))
+        this.sprint.issues = this.sprint.issues.filter(issue => !issues.includes(issue))
         this.initIssues()
       })
-    }
-  }
+    },
+  },
 }
 </script>
+
+<template>
+  <div v-loading="loading" :class="`big-board-body ${boardTheme}`">
+    <Draggable
+      v-if="issueGroups?.length"
+      v-model="issueGroups"
+      class="issue-group-draggable-box"
+      handle=".column-header"
+      ghost-class="drop-target-ghost-class"
+      animation="200"
+      delay="200"
+      delay-on-touch-only="true"
+      group="issueGroup"
+      item-key="id"
+      @start="drag = true"
+      @end="groupMoveEnding"
+    >
+      <template #item="{ element, index }">
+        <div :class="`issue-group-column ${element.justModified ? 'blinking-group' : ''}`">
+          <div class="column-header" :title="$t('board.group.dragToMove')">
+            <div class="flex flex-grow justify-between">
+              <div class="column-title-container">
+                <div class="column-title">
+                  {{ element.label }}
+                </div>
+                <span v-if="element.status == 'DONE'" class="iconfont icon-check" />
+                <div
+                  class="issue-count"
+                  :title="
+                    $t('board.group.issueCount', {
+                      issueCount: issuesOnBoard[index]?.issues?.length || 0,
+                    })
+                  "
+                >
+                  {{ issuesOnBoard[index]?.issues?.length || 0 }}
+                </div>
+              </div>
+              <div
+                v-if="sumColumnStoryPoints(element.id) != null"
+                class="story-point-tag"
+                :title="
+                  $t('board.group.pointCount', {
+                    pointCount: sumColumnStoryPoints(element.id),
+                  })
+                "
+              >
+                {{ sumColumnStoryPoints(element.id) }}
+              </div>
+            </div>
+            <div v-if="project.isDeveloper" class="column-icons">
+              <el-icon
+                class="issue-group-action"
+                :title="$t('board.group.newIssue')"
+                @click.stop="newFastIssue(index, element)"
+              >
+                <Plus />
+              </el-icon>
+              <el-dropdown size="default" trigger="click">
+                <el-icon class="issue-group-action">
+                  <MoreFilled :title="$t('common.more')" />
+                </el-icon>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item icon="Edit" @click.native="editIssueGroup(element, index)">
+                      {{ $t('board.group.rename') }}
+                    </el-dropdown-item>
+                    <el-dropdown-item
+                      :icon="element.miniMode ? 'FolderOpened' : 'Folder'"
+                      @click.native="toggleMiniMode(element, index, !element.miniMode)"
+                    >
+                      {{ element.miniMode ? $t('board.group.expandAll') : $t('board.group.collapseAll') }}
+                    </el-dropdown-item>
+                    <el-dropdown-item
+                      v-if="element.status == 'DONE'"
+                      icon="DocumentChecked"
+                      @click.native="generateReleaseNotes(index, element)"
+                    >
+                      {{ $t('board.group.releaseNotes') }}
+                    </el-dropdown-item>
+
+                    <el-dropdown-item>
+                      <el-dropdown placement="right-start">
+                        <div class="submenu-row">
+                          <div class="flex">
+                            <el-icon><Sort /></el-icon>{{ $t('board.group.sortBy') }}
+                          </div>
+                          <el-icon class="suffix-icon">
+                            <CaretRight />
+                          </el-icon>
+                        </div>
+                        <template #dropdown>
+                          <el-dropdown-menu>
+                            <el-dropdown-item
+                              v-for="sortType in Object.keys(dict.issueSortTypes)"
+                              :key="sortType"
+                              @click.native="sortIssues(index, sortType)"
+                            >
+                              {{ $t(`issueSortTypes.${sortType}`) }}
+                            </el-dropdown-item>
+                          </el-dropdown-menu>
+                        </template>
+                      </el-dropdown>
+                    </el-dropdown-item>
+                    <el-dropdown-item>
+                      <el-dropdown placement="right-start">
+                        <div class="submenu-row">
+                          <div class="flex">
+                            <el-icon><Right /></el-icon>{{ $t('board.group.moveAll') }}
+                          </div>
+                          <el-icon class="suffix-icon">
+                            <CaretRight />
+                          </el-icon>
+                        </div>
+                        <template #dropdown>
+                          <el-dropdown-menu>
+                            <el-dropdown-item
+                              v-for="targetSprint in project.sprints"
+                              :key="targetSprint.id"
+                              :disabled="targetSprint.id === sprint.id"
+                              @click.native="moveAllIssues(index, targetSprint)"
+                            >
+                              {{ targetSprint.name }}
+                            </el-dropdown-item>
+                          </el-dropdown-menu>
+                        </template>
+                      </el-dropdown>
+                    </el-dropdown-item>
+                    <el-dropdown-item
+                      v-if="!element.builtIn"
+                      icon="Delete"
+                      @click.native="deleteIssueGroup(element, index)"
+                    >
+                      {{ $t('common.delete') }}
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+            </div>
+          </div>
+          <div class="issue-card-list">
+            <Draggable
+              v-if="issuesOnBoard[index]"
+              :id="element.id"
+              v-model="issuesOnBoard[index].issues"
+              class="issue-draggable-box"
+              group="issue"
+              draggable=".issue-card-wrapper"
+              ghost-class="drop-target-ghost-class"
+              animation="200"
+              delay="50"
+              delay-on-touch-only="true"
+              item-key="id"
+              @change="changeIssueGroup"
+              @start="drag = true"
+              @end="issueMoveEnding"
+            >
+              <template #item="{ element, index }">
+                <div :class="`issue-card-wrapper ${element.justModified ? 'blinking' : ''}`">
+                  <IssueCard
+                    :issue-details="element"
+                    :project="project"
+                    @update-issue="issueUpdated"
+                    @delete-issue="issueDeleted"
+                    @issue-cloned="issueCloned"
+                    @issue-linked="issueLinked"
+                    @issue-unlinked="issueUnlinked"
+                  />
+                </div>
+              </template>
+              <template #footer>
+                <IssueFastEdit
+                  v-if="fastIssueEditorVisibilities[index]?.visible"
+                  id="issue-fast-edit-form"
+                  :issue="issue"
+                  :project-id="projectId"
+                  @confirm="newIssueCreated"
+                  @close="closeAllFastIssueEditor"
+                />
+              </template>
+            </Draggable>
+          </div>
+        </div>
+      </template>
+    </Draggable>
+    <div class="empty-column">
+      <div v-if="$route.params.sprintId && project.isDeveloper" class="issue-group-creator" @click="createIssueGroup">
+        <el-icon><Plus /></el-icon>
+        <span class="create-issue-group-tag">{{ $t('board.group.new') }}</span>
+      </div>
+    </div>
+    <IssueGroupEdit
+      v-if="issueGroupEditVisible"
+      :original-issue-group="originalIssueGroup"
+      :original-project="project"
+      :issues-on-board="editingGroupIssues"
+      @issue-group-edit-closed="issueGroupEditClosed"
+      @issue-group-saved="issueGroupSaved"
+      @issue-group-deleted="issueGroupDeleted"
+    />
+    <IssueEdit
+      v-if="editingIssueId"
+      :edit-issue-id="editingIssueId"
+      :project-id="projectId"
+      @issue-form-closed="issueDialogClosed"
+      @on-issue-updated="issueUpdated"
+      @on-issue-deleted="issueDeleted"
+      @on-issue-linked="issueLinked"
+      @on-issue-unlinked="issueUnlinked"
+    />
+    <el-dialog
+      v-model="releaseNotesDialogVisible"
+      :title="$t('board.release.dialogTitle')"
+      :fullscreen="isInMobile"
+      :draggable="true"
+      width="740px"
+      top="5vh"
+    >
+      <div ref="releaseNotesContainer" class="release-notes">
+        <div class="title">
+          {{
+            $t('board.release.pageTitle', {
+              sprintName: sprint.name,
+              releaseDate: sprint.endDateFormatted || new Date().toLocaleDateString(),
+            })
+          }}
+        </div>
+        <br>
+        <template v-for="(doneIssues, type) in doneIssuesGroupedByType">
+          <div v-if="doneIssues.length" :key="type" class="note-group">
+            <div v-if="type === 'REQUIREMENT'" class="sub-title">
+              {{ $t('board.release.feature') }}
+            </div>
+            <div v-if="type === 'TASK'" class="sub-title">
+              {{ $t('board.release.enhance') }}
+            </div>
+            <div v-if="type === 'BUG'" class="sub-title">
+              {{ $t('board.release.fix') }}
+            </div>
+            <ul>
+              <li v-for="doneIssue in doneIssues" :key="doneIssue.id" class="issue-note">
+                {{ doneIssue.name }}
+              </li>
+            </ul>
+          </div>
+        </template>
+      </div>
+      <template #footer>
+        <el-button size="default" text icon="CopyDocument" @click="copyReleaseNotes">
+          {{ $t('board.release.copy') }}
+        </el-button>
+        <el-button size="default" type="primary" @click="releaseNotesDialogVisible = false">
+          {{ $t('common.close') }}
+        </el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
 
 <style lang="less" scoped>
 .big-board-body {

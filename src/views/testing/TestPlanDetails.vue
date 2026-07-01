@@ -1,107 +1,11 @@
-<template>
-  <div class="test-plan-details-page page">
-    <div class="title">
-      <div class="left-part">
-        <span>{{ $t('test.plan.details.title') }}</span>
-      </div>
-      <div class="right-part">
-        <el-button text type="primary" @click="$router.go(-1)" class="mr-1">
-          {{ $t('common.back') }}
-        </el-button>
-        <el-dropdown trigger="click" placement="bottom">
-          <el-icon class="more-action-icon"><MoreFilled /></el-icon>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item icon="Edit" @click.native="togglePlanEdit">{{ $t('common.edit') }}</el-dropdown-item>
-              <el-dropdown-item icon="DocumentCopy" @click.native="clonePlan">{{ $t('common.copy') }}</el-dropdown-item>
-              <el-dropdown-item icon="Delete" @click.native="deletePlan">{{ $t('common.delete') }}</el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
-      </div>
-    </div>
-    <div class="basics">
-      <el-row>
-        <el-col :span="6" class="flex">
-          <div class="label">{{ $t('test.plan.edit.name') }}</div>
-          <div class="value">{{ testPlan.name }}</div>
-        </el-col>
-        <el-col :span="6" class="flex items-center">
-          <div class="label">{{ $t('test.plan.details.caseCount') }}</div>
-          <div class="value">{{ testPlan.caseCount }}</div>
-        </el-col>
-        <el-col :span="6" class="flex items-center">
-          <div class="label">{{ $t('test.plan.details.executedCount') }}</div>
-          <div class="value">{{ testPlan.executedCount }}</div>
-        </el-col>
-        <el-col :span="6" class="flex items-center">
-          <div class="label">{{ $t('test.plan.details.progress') }}</div>
-          <div class="value"><el-progress :percentage="testPlan.progress" class="max-w-130px" /></div>
-        </el-col>
-      </el-row>
-      <el-row>
-        <el-col :span="6" class="flex">
-          <div class="label">{{ $t('test.plan.edit.type') }}</div>
-          <div class="value">
-            {{ testPlan.type ? $t(`testTypes.${testPlan.type}`) : '--' }}
-          </div>
-        </el-col>
-        <el-col :span="6" class="flex">
-          <div class="label">{{ $t('test.plan.edit.owner') }}</div>
-          <div class="value flex">
-            <Avatar
-              v-if="testPlan.owner"
-              :name="testPlan.owner.nickname"
-              :size="22"
-              :src="testPlan.owner.avatarUrl"
-              inline />
-            <span class="ml-2">{{ testPlan.owner?.nickname || '--' }}</span>
-          </div>
-        </el-col>
-        <el-col :span="6" class="flex">
-          <div class="label">{{ $t('test.plan.edit.startDate') }}</div>
-          <div class="value">{{ testPlan.startDateFormatted || '--' }}</div>
-        </el-col>
-        <el-col :span="6" class="flex">
-          <div class="label">{{ $t('test.plan.edit.endDate') }}</div>
-          <div class="value">{{ testPlan.endDateFormatted || '--' }}</div>
-        </el-col>
-      </el-row>
-    </div>
-    <el-tabs v-if="testPlan.id" v-model="activeTab" type="card" class="mt-10">
-      <el-tab-pane :label="$t('test.plan.details.tabCases')" name="cases">
-        <TestPlanItems :test-plan-id="testPlan.id" :testPlan="testPlan" @itemChanged="loadPlan" />
-      </el-tab-pane>
-      <el-tab-pane lazy :label="$t('test.plan.details.tabBugs')" name="bugs">
-        <IssueListNew
-          :project-id="projectId"
-          :test-plan="testPlan"
-          :issue-filter="issueFilter"
-          :show-export-btn="false"
-          :empty-text="$t('test.plan.details.noBugs')" />
-      </el-tab-pane>
-      <el-tab-pane lazy :label="$t('test.plan.details.tabReports')" name="reports">
-        <TestReportList :showEmptyIcon="false" />
-      </el-tab-pane>
-    </el-tabs>
-  </div>
-  <TestPlanEdit
-    v-if="planEditVisible"
-    :testPlanId="testPlanId"
-    :project="project"
-    @testPlanClosed="togglePlanEdit"
-    @testPlanSaved="testPlanSaved"
-    @testPlanDeleted="returnToList" />
-</template>
-
 <script>
-import { testPlanApi } from '@/api/testing.js'
 import dayjs from 'dayjs'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { testPlanApi } from '@/api/testing.js'
 import Avatar from '@/components/common/Avatar.vue'
-import TestPlanItems from './TestPlanItems.vue'
-import TestPlanEdit from './TestPlanEdit.vue'
 import IssueListNew from '@/components/issue/IssueListNew.vue'
+import TestPlanEdit from './TestPlanEdit.vue'
+import TestPlanItems from './TestPlanItems.vue'
 import TestReportList from './TestReportList.vue'
 
 export default {
@@ -111,7 +15,7 @@ export default {
     TestPlanItems,
     TestPlanEdit,
     IssueListNew,
-    TestReportList
+    TestReportList,
   },
   props: {},
   data() {
@@ -123,9 +27,9 @@ export default {
       activeTab: 'cases',
       issueFilter: {
         testPlanId: this.$route.params.testPlanId,
-        types: ['BUG']
+        types: ['BUG'],
       },
-      planEditVisible: false
+      planEditVisible: false,
     }
   },
   computed: {},
@@ -133,7 +37,8 @@ export default {
     this.project = this.$store.get('project')
     if (this.testPlanId) {
       this.loadPlan()
-    } else {
+    }
+    else {
       console.error('Test plan ID is missing in route params.')
     }
   },
@@ -159,7 +64,7 @@ export default {
     clonePlan() {
       testPlanApi.clone(this.testPlanId).then((res) => {
         ElMessage.success({
-          message: this.$t('test.plan.edit.msg.cloneSuccess')
+          message: this.$t('test.plan.edit.msg.cloneSuccess'),
         })
         this.$router.push({ name: 'TestPlanDetails', params: { projectId: this.projectId, testPlanId: res.data.id } })
       })
@@ -171,8 +76,8 @@ export default {
         {
           type: 'warning',
           dangerouslyUseHTMLString: true,
-          draggable: true
-        }
+          draggable: true,
+        },
       )
         .then(() => {
           testPlanApi.delete(this.testPlan.id).then(() => {
@@ -190,10 +95,145 @@ export default {
     },
     returnToList() {
       this.$router.push({ name: 'TestPlanList', params: { projectId: this.projectId } })
-    }
-  }
+    },
+  },
 }
 </script>
+
+<template>
+  <div class="test-plan-details-page page">
+    <div class="title">
+      <div class="left-part">
+        <span>{{ $t('test.plan.details.title') }}</span>
+      </div>
+      <div class="right-part">
+        <el-button text type="primary" class="mr-1" @click="$router.go(-1)">
+          {{ $t('common.back') }}
+        </el-button>
+        <el-dropdown trigger="click" placement="bottom">
+          <el-icon class="more-action-icon">
+            <MoreFilled />
+          </el-icon>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item icon="Edit" @click.native="togglePlanEdit">
+                {{ $t('common.edit') }}
+              </el-dropdown-item>
+              <el-dropdown-item icon="DocumentCopy" @click.native="clonePlan">
+                {{ $t('common.copy') }}
+              </el-dropdown-item>
+              <el-dropdown-item icon="Delete" @click.native="deletePlan">
+                {{ $t('common.delete') }}
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+      </div>
+    </div>
+    <div class="basics">
+      <el-row>
+        <el-col :span="6" class="flex">
+          <div class="label">
+            {{ $t('test.plan.edit.name') }}
+          </div>
+          <div class="value">
+            {{ testPlan.name }}
+          </div>
+        </el-col>
+        <el-col :span="6" class="flex items-center">
+          <div class="label">
+            {{ $t('test.plan.details.caseCount') }}
+          </div>
+          <div class="value">
+            {{ testPlan.caseCount }}
+          </div>
+        </el-col>
+        <el-col :span="6" class="flex items-center">
+          <div class="label">
+            {{ $t('test.plan.details.executedCount') }}
+          </div>
+          <div class="value">
+            {{ testPlan.executedCount }}
+          </div>
+        </el-col>
+        <el-col :span="6" class="flex items-center">
+          <div class="label">
+            {{ $t('test.plan.details.progress') }}
+          </div>
+          <div class="value">
+            <el-progress :percentage="testPlan.progress" class="max-w-130px" />
+          </div>
+        </el-col>
+      </el-row>
+      <el-row>
+        <el-col :span="6" class="flex">
+          <div class="label">
+            {{ $t('test.plan.edit.type') }}
+          </div>
+          <div class="value">
+            {{ testPlan.type ? $t(`testTypes.${testPlan.type}`) : '--' }}
+          </div>
+        </el-col>
+        <el-col :span="6" class="flex">
+          <div class="label">
+            {{ $t('test.plan.edit.owner') }}
+          </div>
+          <div class="value flex">
+            <Avatar
+              v-if="testPlan.owner"
+              :name="testPlan.owner.nickname"
+              :size="22"
+              :src="testPlan.owner.avatarUrl"
+              inline
+            />
+            <span class="ml-2">{{ testPlan.owner?.nickname || '--' }}</span>
+          </div>
+        </el-col>
+        <el-col :span="6" class="flex">
+          <div class="label">
+            {{ $t('test.plan.edit.startDate') }}
+          </div>
+          <div class="value">
+            {{ testPlan.startDateFormatted || '--' }}
+          </div>
+        </el-col>
+        <el-col :span="6" class="flex">
+          <div class="label">
+            {{ $t('test.plan.edit.endDate') }}
+          </div>
+          <div class="value">
+            {{ testPlan.endDateFormatted || '--' }}
+          </div>
+        </el-col>
+      </el-row>
+    </div>
+    <el-tabs v-if="testPlan.id" v-model="activeTab" type="card" class="mt-10">
+      <el-tab-pane :label="$t('test.plan.details.tabCases')" name="cases">
+        <TestPlanItems :test-plan-id="testPlan.id" :test-plan="testPlan" @item-changed="loadPlan" />
+      </el-tab-pane>
+      <el-tab-pane lazy :label="$t('test.plan.details.tabBugs')" name="bugs">
+        <IssueListNew
+          :project-id="projectId"
+          :test-plan="testPlan"
+          :issue-filter="issueFilter"
+          :show-export-btn="false"
+          :empty-text="$t('test.plan.details.noBugs')"
+        />
+      </el-tab-pane>
+      <el-tab-pane lazy :label="$t('test.plan.details.tabReports')" name="reports">
+        <TestReportList :show-empty-icon="false" />
+      </el-tab-pane>
+    </el-tabs>
+  </div>
+  <TestPlanEdit
+    v-if="planEditVisible"
+    :test-plan-id="testPlanId"
+    :project="project"
+    @test-plan-closed="togglePlanEdit"
+    @test-plan-saved="testPlanSaved"
+    @test-plan-deleted="returnToList"
+  />
+</template>
 
 <style lang="less" scoped>
 .test-plan-details-page {

@@ -1,76 +1,78 @@
-<template>
-  <div :class="`file-icon-container ${size}`">
-    <img :class="`blank-file-img ${size}`" src="@/assets/images/file-empty-icon.png" />
-    <img v-if="types[type].icon" :class="`inner-icon ${size}`" :src="imgSrc" />
-    <div :class="`file-type ${size} ${type}`">
-      <div class="smaller-text">{{ types[type].label }}</div>
-    </div>
-  </div>
-</template>
-
 <script>
 export default {
   props: {
     type: {
       type: String,
-      default: null
+      default: null,
     },
     size: {
       type: String,
-      default: 'large'
-    }
-  },
-  computed: {
-    imgSrc() {
-      const imgUrl = new URL(`/src/assets/images/file-icons/${this.types[this.type].icon}`, import.meta.url)
-      return imgUrl
-    }
+      default: 'large',
+    },
   },
   data() {
     return {
       types: {
         AUDIO: {
           label: 'MP3',
-          icon: 'audio.png'
+          icon: 'audio.png',
         },
         VIDEO: {
           label: 'MP4',
-          icon: 'video.png'
+          icon: 'video.png',
         },
         WORD: {
           label: 'DOC',
-          icon: 'word.png'
+          icon: 'word.png',
         },
         PDF: {
           label: 'PDF',
-          icon: 'pdf.png'
+          icon: 'pdf.png',
         },
         PPT: {
           label: 'PPT',
-          icon: 'ppt.png'
+          icon: 'ppt.png',
         },
         EXCEL: {
           label: 'XLS',
-          icon: 'excel.png'
+          icon: 'excel.png',
         },
         ZIP: {
           label: 'ZIP',
-          icon: 'zip.png'
+          icon: 'zip.png',
         },
         RAR: {
           label: 'RAR',
-          icon: 'rar.png'
+          icon: 'rar.png',
         },
         OTHER: {
-          label: 'OTHER'
-        }
-      }
+          label: 'OTHER',
+        },
+      },
     }
   },
+  computed: {
+    imgSrc() {
+      const imgUrl = new URL(`/src/assets/images/file-icons/${this.types[this.type].icon}`, import.meta.url)
+      return imgUrl
+    },
+  },
   mounted() {},
-  methods: {}
+  methods: {},
 }
 </script>
+
+<template>
+  <div :class="`file-icon-container ${size}`">
+    <img :class="`blank-file-img ${size}`" src="@/assets/images/file-empty-icon.png">
+    <img v-if="types[type].icon" :class="`inner-icon ${size}`" :src="imgSrc">
+    <div :class="`file-type ${size} ${type}`">
+      <div class="smaller-text">
+        {{ types[type].label }}
+      </div>
+    </div>
+  </div>
+</template>
 
 <style lang="less" scoped>
 .file-icon-container {

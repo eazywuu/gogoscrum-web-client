@@ -1,5 +1,5 @@
 import router from '@/router'
 
-export const install = (app) => {
+export function install(app) {
   app.use(router)
 }

@@ -1,13 +1,3 @@
-<template>
-  <div class="doc-view-page">
-    <div class="header">
-      <div class="title">{{ doc.name }}</div>
-    </div>
-    <div class="body" v-html="doc.content"></div>
-    <div class="desc">{{ lastSavedTip }}</div>
-  </div>
-</template>
-
 <script>
 import { docApi } from '@/api/doc.js'
 import utils from '@/utils/util'
@@ -19,24 +9,25 @@ export default {
     return {
       doc: {
         name: '',
-        content: ''
-      }
+        content: '',
+      },
     }
   },
   computed: {
     lastSavedTip() {
-      if (!this.doc.createdBy) return ''
+      if (!this.doc.createdBy)
+        return ''
 
       return this.doc.createdTime === this.doc.updateTime
         ? this.$t('common.msg.createdTip', {
             nickname: this.doc.createdBy.nickname,
-            time: this.doc.createdTimeFormatted
+            time: this.doc.createdTimeFormatted,
           })
         : this.$t('common.msg.updatedTip', {
             nickname: this.doc.updatedBy.nickname,
-            time: this.doc.updatedTimeFormatted
+            time: this.doc.updatedTimeFormatted,
           })
-    }
+    },
   },
   created() {
     this.loadDoc(this.$route.params.docId)
@@ -50,10 +41,24 @@ export default {
     },
     formatDoc(doc) {
       return utils.formatCreateUpdateTime(doc)
-    }
-  }
+    },
+  },
 }
 </script>
+
+<template>
+  <div class="doc-view-page">
+    <div class="header">
+      <div class="title">
+        {{ doc.name }}
+      </div>
+    </div>
+    <div class="body" v-html="doc.content" />
+    <div class="desc">
+      {{ lastSavedTip }}
+    </div>
+  </div>
+</template>
 
 <style lang="less" scoped>
 .doc-view-page {

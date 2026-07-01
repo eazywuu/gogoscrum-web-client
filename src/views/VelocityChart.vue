@@ -1,38 +1,12 @@
-<template>
-  <div class="velocity-chart-page page">
-    <div class="header">
-      <el-radio-group v-model="chartType" @change="chartTypeChanged">
-        <el-radio value="ISSUE">{{ $t('burndown.chartByIssue') }}</el-radio>
-        <el-radio value="POINT">{{ $t('burndown.chartByPoint') }}</el-radio>
-      </el-radio-group>
-    </div>
-    <div class="main">
-      <div class="chart-title">{{ $t('velocityChart.title') }}</div>
-      <e-charts v-if="option" class="chart-body" :option="option" />
-      <el-popover
-        :placement="isInMobile ? 'bottom-start' : 'right-end'"
-        :title="$t('velocityChart.title')"
-        :width="isInMobile ? 300 : 400"
-        trigger="hover"
-        :content="$t('velocityChart.velocityExplained')">
-        <template #reference>
-          <el-button slot="reference" size="small" icon="QuestionFilled">
-            {{ $t('velocityChart.whatIsVelocityChart') }}
-          </el-button>
-        </template>
-      </el-popover>
-    </div>
-  </div>
-</template>
 <script>
-import ECharts from 'vue-echarts'
 import * as echarts from 'echarts'
+import ECharts from 'vue-echarts'
 import { projectApi } from '@/api/project.js'
 import utils from '@/utils/util.js'
 
 export default {
   components: {
-    ECharts
+    ECharts,
   },
   data() {
     return {
@@ -43,28 +17,28 @@ export default {
       sprintStoryPoints: [],
       option: {
         tooltip: {
-          trigger: 'axis'
+          trigger: 'axis',
         },
         toolbox: {
           feature: {
-            saveAsImage: {}
-          }
+            saveAsImage: {},
+          },
         },
         grid: {
           left: '3%',
           right: '4%',
           bottom: '3%',
-          containLabel: true
+          containLabel: true,
         },
         xAxis: {
           type: 'category',
           axisLabel: {
-            rotate: 0
+            rotate: 0,
           },
-          data: []
+          data: [],
         },
         yAxis: {
-          type: 'value'
+          type: 'value',
         },
         series: [
           {
@@ -73,22 +47,22 @@ export default {
               color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
                 { offset: 0, color: '#83bff6' },
                 { offset: 0.5, color: '#188df0' },
-                { offset: 1, color: '#188df0' }
-              ])
+                { offset: 1, color: '#188df0' },
+              ]),
             },
             emphasis: {
               itemStyle: {
                 color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
                   { offset: 0, color: '#2378f7' },
                   { offset: 0.7, color: '#2378f7' },
-                  { offset: 1, color: '#83bff6' }
-                ])
-              }
+                  { offset: 1, color: '#83bff6' },
+                ]),
+              },
             },
-            data: []
-          }
-        ]
-      }
+            data: [],
+          },
+        ],
+      },
     }
   },
   mounted() {
@@ -119,7 +93,8 @@ export default {
     chartTypeChanged() {
       if (this.chartType === 'ISSUE') {
         this.showChartByIssueCount()
-      } else {
+      }
+      else {
         this.showChartByStoryPoints()
       }
     },
@@ -128,10 +103,44 @@ export default {
     },
     showChartByStoryPoints() {
       this.option.series[0].data = this.sprintStoryPoints
-    }
-  }
+    },
+  },
 }
 </script>
+
+<template>
+  <div class="velocity-chart-page page">
+    <div class="header">
+      <el-radio-group v-model="chartType" @change="chartTypeChanged">
+        <el-radio value="ISSUE">
+          {{ $t('burndown.chartByIssue') }}
+        </el-radio>
+        <el-radio value="POINT">
+          {{ $t('burndown.chartByPoint') }}
+        </el-radio>
+      </el-radio-group>
+    </div>
+    <div class="main">
+      <div class="chart-title">
+        {{ $t('velocityChart.title') }}
+      </div>
+      <ECharts v-if="option" class="chart-body" :option="option" />
+      <el-popover
+        :placement="isInMobile ? 'bottom-start' : 'right-end'"
+        :title="$t('velocityChart.title')"
+        :width="isInMobile ? 300 : 400"
+        trigger="hover"
+        :content="$t('velocityChart.velocityExplained')"
+      >
+        <template #reference>
+          <el-button slot="reference" size="small" icon="QuestionFilled">
+            {{ $t('velocityChart.whatIsVelocityChart') }}
+          </el-button>
+        </template>
+      </el-popover>
+    </div>
+  </div>
+</template>
 
 <style lang="less" scoped>
 .velocity-chart-page {

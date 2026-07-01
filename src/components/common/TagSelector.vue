@@ -1,3 +1,66 @@
+<script>
+export default {
+  components: {},
+  props: {
+    modelValue: {
+      type: [Object, Array],
+      default: null,
+    },
+    tags: {
+      type: Array,
+      default: () => {
+        return []
+      },
+    },
+    placeholder: {
+      type: String,
+      default: '',
+    },
+    clearable: {
+      type: Boolean,
+      default: false,
+    },
+    multiple: {
+      type: Boolean,
+      default: false,
+    },
+    collapseTags: {
+      type: Boolean,
+      default: false,
+    },
+    disabled: {
+      type: Boolean,
+      default: false,
+    },
+    teleported: {
+      type: Boolean,
+      default: true,
+    },
+    size: {
+      type: String,
+      defaut: '',
+    },
+  },
+  emits: ['update:modelValue', 'change'],
+  data() {
+    return {}
+  },
+  computed: {
+    value: {
+      get() {
+        return this.modelValue
+      },
+      set(value) {
+        this.$emit('update:modelValue', value)
+        this.$emit('change', value)
+      },
+    },
+  },
+  mounted() {},
+  methods: {},
+}
+</script>
+
 <template>
   <div class="tag-selector-wrapper">
     <el-select
@@ -11,7 +74,8 @@
       :fit-input-width="false"
       :teleported="teleported"
       value-key="id"
-      popper-class="tag-selector">
+      popper-class="tag-selector"
+    >
       <el-option v-for="tag in tags" :key="tag.id" :label="tag.name" :value="tag">
         <el-tag size="small" effect="dark" :hit="false" class="no-border tag-option" :color="tag.color || '#999999'">
           {{ tag.name }}
@@ -25,69 +89,6 @@
     </el-select>
   </div>
 </template>
-
-<script>
-export default {
-  props: {
-    modelValue: {
-      type: [Object, Array],
-      default: null
-    },
-    tags: {
-      type: Array,
-      default: () => {
-        return []
-      }
-    },
-    placeholder: {
-      type: String,
-      default: ''
-    },
-    clearable: {
-      type: Boolean,
-      default: false
-    },
-    multiple: {
-      type: Boolean,
-      default: false
-    },
-    collapseTags: {
-      type: Boolean,
-      default: false
-    },
-    disabled: {
-      type: Boolean,
-      default: false
-    },
-    teleported: {
-      type: Boolean,
-      default: true
-    },
-    size: {
-      type: String,
-      defaut: ''
-    }
-  },
-  components: {},
-  emits: ['update:modelValue', 'change'],
-  computed: {
-    value: {
-      get() {
-        return this.modelValue
-      },
-      set(value) {
-        this.$emit('update:modelValue', value)
-        this.$emit('change', value)
-      }
-    }
-  },
-  data() {
-    return {}
-  },
-  mounted() {},
-  methods: {}
-}
-</script>
 
 <style lang="less" scoped>
 .issue-type-select-option {

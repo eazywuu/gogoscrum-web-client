@@ -1,7 +1,8 @@
-import { post, del } from './http'
+import { del, post } from './http'
+
 export const issueGroupApi = {
-  create: (issueGroup) => post('/api/issueGroups', issueGroup),
+  create: issueGroup => post('/api/issueGroups', issueGroup),
   update: (projectId, project) => post(`/api/issueGroups/${projectId}`, project),
-  delete: (id) => del(`/api/issueGroups/${id}`),
-  updateSeq: (issueGroupIds) => post('/api/issueGroups/seq', issueGroupIds)
+  delete: id => del(`/api/issueGroups/${id}`),
+  updateSeq: issueGroupIds => post('/api/issueGroups/seq', issueGroupIds),
 }

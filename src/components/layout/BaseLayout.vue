@@ -1,356 +1,18 @@
-<template>
-  <el-container class="base-layout-container">
-    <el-header class="layout-header">
-      <div class="flex items-center">
-        <div class="logo-container hidden-xs-only">
-          <img v-show="darkMode" class="logo" src="@/assets/images/logo-white.png" />
-          <img v-show="!darkMode" class="logo" src="@/assets/images/logo-black.png" />
-        </div>
-        <el-dropdown trigger="click" @command="projectChanged" placement="bottom-start">
-          <span class="select-project selector flex">
-            <Avatar
-              v-if="currentProject.name"
-              :name="currentProject.name"
-              :size="24"
-              :src="currentProject.avatar?.url"
-              :rounded="false"
-              class="mr-2"></Avatar>
-            <div class="current-project-name">
-              {{ currentProject?.name || $t('baseLayout.header.project.placeholder') }}
-            </div>
-            <el-icon><CaretBottom /></el-icon>
-          </span>
-          <template #dropdown>
-            <el-dropdown-menu class="header-project-dropdown-list" :class="{ wider: projects?.length }">
-              <el-dropdown-item command="newProject">
-                <div class="flex items-center py-1 font-medium">
-                  <el-icon size="16" class="ml-4px !mr-10px"><Plus /></el-icon>
-                  {{ $t('baseLayout.header.newProject') }}
-                </div>
-              </el-dropdown-item>
-              <el-dropdown-item v-for="projectItem in projects" :key="projectItem.id" :command="projectItem.id">
-                <div
-                  :class="`project-option-wrapper ${
-                    currentProject.id == projectItem.id ? 'dropdown-item-selected' : ''
-                  }`"
-                  :title="projectItem.name">
-                  <Avatar
-                    :name="projectItem.name"
-                    :size="24"
-                    :src="projectItem.avatar?.url"
-                    :rounded="false"
-                    class="min-w-24px mr-2"></Avatar>
-                  <div class="project-name">{{ projectItem.name }}</div>
-                </div>
-              </el-dropdown-item>
-              <el-dropdown-item v-if="projects?.length" command="allMyProjects">
-                <el-icon size="20" class="ml-3px !mr-8px"><Menu /></el-icon>
-                <div class="font-bold">{{ $t('baseLayout.header.project.showAll') }}</div>
-              </el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
-        <el-dropdown
-          v-if="showingBoard && currentProject?.sprints"
-          trigger="click"
-          @command="sprintChanged"
-          placement="bottom-start">
-          <span class="select-sprint selector flex">
-            <div class="current-sprint-name">
-              <span v-if="currentSprint?.backlog">
-                {{ $t('baseLayout.header.backlog') }}
-              </span>
-              <span v-else>
-                {{ currentSprint?.name || $t('baseLayout.header.sprint.placeholder') }}
-              </span>
-            </div>
-            <el-icon><CaretBottom /></el-icon>
-          </span>
-          <template #dropdown>
-            <el-dropdown-menu class="header-sprint-dropdown-list">
-              <el-dropdown-item command="newSprint">
-                <div class="flex items-center py-1 font-medium">
-                  <el-icon size="16" class="ml-4px !mr-10px"><Plus /></el-icon>
-                  {{ $t('baseLayout.header.newSprint') }}
-                </div>
-              </el-dropdown-item>
-              <el-dropdown-item
-                v-for="(sprintItem, sprintIndex) in currentProject.sprints"
-                :key="sprintItem.id"
-                :command="sprintIndex">
-                <div class="sprint-option-wrapper">
-                  <div
-                    :class="`sprint-name-row ${sprintItem.startDate ? 'sprint-option-name' : ''} ${
-                      sprintItem.id == currentSprint.id ? 'dropdown-item-selected' : ''
-                    }`">
-                    <el-icon v-if="sprintItem.backlog" size="16" class="ml-4px !mr-10px"><Box /></el-icon>
-                    <span class="sprint-name" :title="sprintItem.name">{{
-                      sprintItem.backlog ? $t('baseLayout.header.backlog') : sprintItem.name
-                    }}</span>
-                  </div>
-                  <div v-if="sprintItem.startDate" class="form-field-tip sprint-date-range-row">
-                    <span class="mr-16px"
-                      >{{ sprintItem.startDateFormatted || sprintItem.startDate }} ~
-                      {{ sprintItem.endDateFormatted || sprintItem.endDate }}</span
-                    >
-                    <status-tag
-                      v-if="sprintItem.status"
-                      :status="sprintItem.status"
-                      :label="$t(`sprintStatuses.${sprintItem.status}`)" />
-                  </div>
-                </div>
-              </el-dropdown-item>
-              <el-dropdown-item command="viewProjectSprints">
-                <div class="flex items-center py-1 font-medium">
-                  <el-icon size="16" class="ml-4px !mr-10px"><Timer /></el-icon>
-                  {{ $t('baseLayout.header.listSprints') }}
-                </div>
-              </el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
-      </div>
-      <div class="right-links">
-        <!-- <a href="https://github.com/gogoscrum/gogoscrum-rest-service" target="_blank" class="github-badge">
-          <el-image
-            src="https://img.shields.io/github/stars/gogoscrum/gogoscrum-rest-service?style=flat&logo=github&color=0d9c89">
-            <template #error>
-              <span style="visibility: hidden">If cannot access Github, just don't show the badge.</span>
-            </template>
-          </el-image>
-        </a> -->
-        <el-dropdown trigger="click" @command="operatingCommand" placement="bottom">
-          <span class="create-new-icon selector">
-            <el-icon><CirclePlus /></el-icon>
-          </span>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item icon="Plus" command="newProject">
-                {{ $t('baseLayout.header.newProject') }}
-              </el-dropdown-item>
-              <el-dropdown-item v-if="showingBoard && currentProject?.isDeveloper" icon="Plus" command="newSprint">
-                {{ $t('baseLayout.header.newSprint') }}
-              </el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
-        <el-divider direction="vertical" class="hidden-sm-and-down"></el-divider>
-        <div v-if="currentProject?.id" class="search-container selector hidden-xs-only" @click="showIssueFinder">
-          <issue-finder
-            v-if="issueFinderVisible"
-            :projectId="currentProject.id"
-            @change="issueSelected"
-            @blur="issueFinderBlur"></issue-finder>
-          <el-icon><Search /></el-icon>
-        </div>
-        <issue-filter
-          v-if="currentProject?.id && showingBoard"
-          ref="issueFilter"
-          v-model="filter"
-          :project="currentProject"
-          class="selector"
-          @change="filterChanged"></issue-filter>
-        <div
-          v-if="showingBoard"
-          class="selector hidden-sm-and-down"
-          :title="$t('baseLayout.header.fullScreen')"
-          @click="toggleFullscreen">
-          <span :class="`iconfont ${boardInFullscreen ? 'icon-full-screen-cancel' : 'icon-full-screen'}`" />
-        </div>
-        <el-dropdown v-if="showingBoard" @command="changeTheme" trigger="click" placement="bottom">
-          <span class="selector" :title="$t('baseLayout.header.theme.title')">
-            <span class="iconfont icon-skin" />
-          </span>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item command="classic">
-                <div :class="`them-menu-item ${currentUser.preference?.theme == 'classic' ? 'active' : ''}`">
-                  <div>{{ $t('baseLayout.header.theme.classic') }}</div>
-                  <el-icon v-if="currentUser.preference?.theme == 'classic'"><Check /></el-icon>
-                </div>
-              </el-dropdown-item>
-              <el-dropdown-item command="clean">
-                <div :class="`them-menu-item ${currentUser.preference?.theme == 'clean' ? 'active' : ''}`">
-                  <div>{{ $t('baseLayout.header.theme.clean') }}</div>
-                  <el-icon v-if="currentUser.preference?.theme == 'clean'"><Check /></el-icon>
-                </div>
-              </el-dropdown-item>
-              <el-dropdown-item command="sticky-note">
-                <div
-                  :class="`them-menu-item ${
-                    (currentUser.preference?.theme || 'sticky-note') == 'sticky-note' ? 'active' : ''
-                  }`">
-                  <div>{{ $t('baseLayout.header.theme.sticky-note') }}</div>
-                  <el-icon v-if="(currentUser.preference?.theme || 'sticky-note') == 'sticky-note'"><Check /></el-icon>
-                </div>
-              </el-dropdown-item>
-              <el-dropdown-item divided command="toggleMiniMode">
-                <div :class="`them-menu-item ${miniMode ? 'active' : ''}`">
-                  <div>{{ $t('baseLayout.header.theme.miniMode') }}</div>
-                  <el-icon v-if="miniMode"><Check /></el-icon>
-                </div>
-              </el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
-        <div
-          v-if="currentProject?.id"
-          class="project-member-count selector"
-          :title="$t('baseLayout.header.projectMember')"
-          @click="editMember">
-          <span class="iconfont icon-ico-user-group-off project-members-icon" />
-          <span class="member-count">{{ currentProject?.projectMembers?.length }}</span>
-        </div>
-
-        <el-dropdown
-          v-if="currentProject?.id"
-          @command="operatingCommand"
-          trigger="click"
-          placement="bottom"
-          popper-class="header-more-menu-popup">
-          <span class="selector">
-            <el-icon><MoreFilled /></el-icon>
-          </span>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item
-                v-if="showingBoard && currentSprint && !currentSprint.backlog && currentProject.isDeveloper"
-                icon="Timer"
-                command="updateSprint">
-                {{ $t('baseLayout.header.editSprint') }}
-              </el-dropdown-item>
-              <template v-if="showingBoard && currentProject">
-                <hr v-if="!currentSprint.backlog && currentProject.isDeveloper" />
-                <el-dropdown-item icon="Box" command="Backlog">{{ $t('baseLayout.header.backlog') }}</el-dropdown-item>
-                <el-dropdown-item icon="Files" command="IssueList">{{
-                  $t('baseLayout.header.issues')
-                }}</el-dropdown-item>
-                <el-dropdown-item icon="Odometer" command="TestCaseList">{{
-                  $t('baseLayout.header.testCases')
-                }}</el-dropdown-item>
-                <el-dropdown-item icon="FolderOpened" command="FileList">{{
-                  $t('baseLayout.header.files')
-                }}</el-dropdown-item>
-                <el-dropdown-item icon="Document" command="DocList">{{
-                  $t('baseLayout.header.docs')
-                }}</el-dropdown-item>
-                <hr />
-                <el-dropdown-item icon="DataLine" command="viewBurnDown">
-                  {{ $t('baseLayout.header.burndown') }}
-                </el-dropdown-item>
-              </template>
-              <el-dropdown-item icon="Setting" :disabled="!currentProject" command="viewProjectDetails">
-                {{ $t('baseLayout.header.projectDetails') }}
-              </el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
-        <el-divider direction="vertical" class="hidden-sm-and-down"></el-divider>
-        <div class="dark-mode-switch hidden-xs-only">
-          <el-switch
-            v-model="darkMode"
-            inline-prompt
-            size="small"
-            active-icon="Moon"
-            inactive-icon="Sunny"
-            @change="toggleDark" />
-        </div>
-        <el-divider v-if="currentProject?.id" direction="vertical" class="hidden-sm-and-down"></el-divider>
-        <language-selector class="selector" @languageChanged="languageChanged" />
-        <el-dropdown trigger="click" @command="userDropCommand">
-          <div class="selector current-user-info">
-            <avatar :name="currentUser.nickname" :src="currentUser.avatar?.url" :size="20" showName />
-            <el-icon class="ml-1"><CaretBottom /></el-icon>
-          </div>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item command="MyProjects" icon="Menu">
-                {{ $t('baseLayout.header.myProjects') }}
-              </el-dropdown-item>
-              <el-dropdown-item command="UserInfo" icon="User">
-                {{ $t('baseLayout.header.profile') }}
-              </el-dropdown-item>
-              <el-dropdown-item v-if="lang === 'cn'" divided @click.prevent>
-                <el-dropdown placement="left">
-                  <div class="flex items-center">
-                    <el-icon><ChatLineRound /></el-icon> 社区交流
-                  </div>
-                  <template #dropdown>
-                    <ContactPop />
-                  </template>
-                </el-dropdown>
-              </el-dropdown-item>
-              <el-dropdown-item v-else divided @click.prevent>
-                <el-dropdown placement="left">
-                  <div class="flex items-center">
-                    <el-icon><ChatLineRound /></el-icon> Community
-                  </div>
-                  <template #dropdown>
-                    <div class="community-popover-container discord">
-                      <img src="@/assets/images/discord.png" class="discord-icon" />
-                      <a href="https://discord.gg/FBdf43BZ" target="_blank"> Join gogoscrum user group on Discord </a>
-                    </div>
-                  </template>
-                </el-dropdown>
-              </el-dropdown-item>
-
-              <el-dropdown-item divided command="Logout" icon="SwitchButton">
-                {{ $t('baseLayout.header.signout') }}
-              </el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
-      </div>
-    </el-header>
-    <el-main class="layout-body" v-loading="loading">
-      <template v-if="projectId">
-        <router-view v-if="currentProject.id" />
-      </template>
-      <template v-else>
-        <router-view />
-      </template>
-    </el-main>
-    <project-edit
-      v-if="projectDialogVisible"
-      @projectFormClosed="projectFormClosed"
-      @projectSaved="projectSaved"
-      @projectDeleted="projectDeleted"
-      :originalProject="editProject" />
-    <sprint-edit
-      v-if="editSprintDialogVisible"
-      :sprintId="sprintId"
-      :project="{ id: projectId, owner: currentProject.owner }"
-      @sprintFormClosed="sprintFormClosed"
-      @sprintSaved="sprintSaved"
-      @sprintDeleted="sprintDeleted" />
-    <project-member
-      :project.async="currentProject"
-      :originalUserDrawerVisible="editMemberDrawerVisible"
-      @onDrawerClosed="drawerClosed" />
-    <user-info v-if="userInfoDialogVisible" @userInfoClosed="userInfoClosed" @userInfoUpdated="userInfoUpdated" />
-    <issue-edit
-      v-if="editingIssue?.id"
-      :editIssueId="editingIssue.id"
-      :projectId="currentProject.id"
-      @issueFormClosed="issueDialogClosed" />
-  </el-container>
-</template>
-
 <script>
 import { projectApi } from '@/api/project.js'
 import { userApi } from '@/api/user.js'
-import utils from '@/utils/util'
+import Avatar from '@/components/common/Avatar.vue'
+import ContactPop from '@/components/common/ContactPop.vue'
+import LanguageSelector from '@/components/common/LanguageSelector.vue'
+import StatusTag from '@/components/common/StatusTag.vue'
+import IssueEdit from '@/components/issue/IssueEdit.vue'
+import IssueFilter from '@/components/issue/IssueFilter.vue'
+import IssueFinder from '@/components/issue/IssueFinder.vue'
 import ProjectEdit from '@/components/project/ProjectEdit.vue'
 import SprintEdit from '@/components/sprint/SprintEdit.vue'
 import ProjectMember from '@/components/user/ProjectMember.vue'
-import Avatar from '@/components/common/Avatar.vue'
-import StatusTag from '@/components/common/StatusTag.vue'
 import UserInfo from '@/components/user/UserInfo.vue'
-import LanguageSelector from '@/components/common/LanguageSelector.vue'
-import IssueFilter from '@/components/issue/IssueFilter.vue'
-import IssueFinder from '@/components/issue/IssueFinder.vue'
-import IssueEdit from '@/components/issue/IssueEdit.vue'
-import ContactPop from '@/components/common/ContactPop.vue'
+import utils from '@/utils/util'
 import 'element-plus/theme-chalk/display.css'
 
 export default {
@@ -366,12 +28,12 @@ export default {
     IssueFilter,
     IssueFinder,
     IssueEdit,
-    ContactPop
+    ContactPop,
   },
   data() {
     return {
       currentUser: this.$store.get('user'),
-      lang: localStorage['locale'] || utils.getLang(),
+      lang: localStorage.locale || utils.getLang(),
       projects: [],
       projectId: null,
       currentProject: {},
@@ -383,7 +45,7 @@ export default {
         types: [],
         priorities: [],
         assignees: [],
-        tags: []
+        tags: [],
       },
       projectDialogVisible: false,
       editSprintDialogVisible: false,
@@ -396,7 +58,7 @@ export default {
       editingIssue: {},
       issueFinderVisible: false,
       darkMode: this.$store.get('darkMode') || false,
-      miniMode: false
+      miniMode: false,
     }
   },
   computed: {},
@@ -420,11 +82,12 @@ export default {
               this.selectSprint(sprintId)
             }
           })
-        } else {
+        }
+        else {
           this.selectSprint(sprintId)
         }
       }
-    }
+    },
   },
   created() {
     this.projectId = this.$route.params.projectId
@@ -451,7 +114,7 @@ export default {
       this.toggleDark()
     }
 
-    document.addEventListener('click', function (e) {
+    document.addEventListener('click', (e) => {
       that.$bus.$emit('baseLayoutClicked', e)
     })
 
@@ -492,7 +155,8 @@ export default {
               this.selectSprint(this.sprintId)
             }
           })
-        } else {
+        }
+        else {
           this.loading = false
         }
       })
@@ -529,18 +193,20 @@ export default {
     },
     selectSprint(sprintId) {
       this.sprintId = sprintId
-      this.currentSprint = this.currentProject.sprints.find((sprint) => sprint.id === this.sprintId)
+      this.currentSprint = this.currentProject.sprints.find(sprint => sprint.id === this.sprintId)
       this.miniMode = false
       this.saveCurrentBoard()
     },
     projectChanged(selectedProjectId) {
       if (selectedProjectId === 'newProject') {
         this.newProject()
-      } else if (selectedProjectId === 'allMyProjects') {
+      }
+      else if (selectedProjectId === 'allMyProjects') {
         this.$router.push({
-          name: 'MyProjects'
+          name: 'MyProjects',
         })
-      } else if (this.projectId != selectedProjectId) {
+      }
+      else if (this.projectId != selectedProjectId) {
         this.resetCurrentSprint()
         this.selectProject(selectedProjectId).then((res) => {
           this.currentSprint = utils.getLastViewedOrDefaultSprint(this.currentUser.id, this.currentProject)
@@ -550,7 +216,7 @@ export default {
       }
     },
     projectDeleted(deletedProject) {
-      let index = this.projects.findIndex((project) => project.id === deletedProject.id)
+      let index = this.projects.findIndex(project => project.id === deletedProject.id)
 
       if (index >= 0) {
         this.projects.splice(index, 1)
@@ -563,21 +229,21 @@ export default {
 
         if (this.showingBoard) {
           this.$router.push({
-            name: 'MyProjects'
+            name: 'MyProjects',
           })
         }
       }
     },
     deleteCurrentBoard() {
-      let lastBoardRecordOnlyName = 'lastBoard-' + this.currentUser.id
+      let lastBoardRecordOnlyName = `lastBoard-${this.currentUser.id}`
       this.$store.remove(lastBoardRecordOnlyName)
     },
     saveCurrentBoard() {
       let currentBoard = {
         sprintId: this.sprintId,
-        projectId: this.projectId
+        projectId: this.projectId,
       }
-      let lastBoardRecordOnlyName = 'lastBoard-' + this.currentUser.id
+      let lastBoardRecordOnlyName = `lastBoard-${this.currentUser.id}`
       this.$store.set(lastBoardRecordOnlyName, currentBoard)
       this.cacheProjectLastSprint()
     },
@@ -596,12 +262,14 @@ export default {
     sprintChanged(sprintIndex, refreshBoard = true) {
       if (sprintIndex === 'newSprint') {
         this.newSprint()
-      } else if (sprintIndex == 'viewProjectSprints') {
+      }
+      else if (sprintIndex == 'viewProjectSprints') {
         this.$router.push({
           name: 'SprintList',
-          params: { projectId: this.projectId }
+          params: { projectId: this.projectId },
         })
-      } else if (sprintIndex === 0 || sprintIndex) {
+      }
+      else if (sprintIndex === 0 || sprintIndex) {
         this.currentSprint = this.currentProject.sprints[sprintIndex]
         this.sprintId = this.currentSprint.id
         this.$refs.issueFilter?.clearFilter()
@@ -613,10 +281,11 @@ export default {
     },
     caclProjectMemberRole() {
       if (this.currentProject && this.currentProject.projectMembers) {
-        let projectMember = this.currentProject.projectMembers.find((member) => member.user.id == this.currentUser.id)
+        let projectMember = this.currentProject.projectMembers.find(member => member.user.id == this.currentUser.id)
         if (projectMember.role == 'OWNER' || projectMember.role == 'DEVELOPER') {
           this.currentProject.isDeveloper = true
-        } else {
+        }
+        else {
           this.currentProject.isDeveloper = false
         }
       }
@@ -633,7 +302,7 @@ export default {
 
       this.$router.push({
         name: 'Board',
-        params: { projectId: this.projectId, sprintId: this.sprintId }
+        params: { projectId: this.projectId, sprintId: this.sprintId },
       })
     },
     filterChanged() {
@@ -656,7 +325,8 @@ export default {
     userDropCommand(command) {
       if (command == 'UserInfo') {
         this.userInfoDialogVisible = true
-      } else {
+      }
+      else {
         this.$router.push({ name: command })
       }
     },
@@ -676,7 +346,8 @@ export default {
       this.$store.set('darkMode', this.darkMode)
       if (this.darkMode) {
         document.querySelector('html').classList.add('dark')
-      } else {
+      }
+      else {
         document.querySelector('html').classList.remove('dark')
       }
     },
@@ -687,32 +358,38 @@ export default {
     operatingCommand(command) {
       if (command == 'newProject') {
         this.newProject()
-      } else if (command == 'newSprint') {
+      }
+      else if (command == 'newSprint') {
         this.newSprint()
-      } else if (command == 'updateProject') {
+      }
+      else if (command == 'updateProject') {
         this.editProject = this.currentProject
         this.updateProject()
-      } else if (command == 'updateSprint') {
+      }
+      else if (command == 'updateSprint') {
         if (this.sprintId) {
           this.editSprint = this.currentSprint
           this.updateSprint()
         }
-      } else if (command == 'viewBurnDown') {
+      }
+      else if (command == 'viewBurnDown') {
         if (this.sprintId != null) {
           this.$router.push({
             name: 'BurndownChart',
-            params: { projectId: this.projectId, sprintId: this.sprintId }
+            params: { projectId: this.projectId, sprintId: this.sprintId },
           })
         }
-      } else if (command == 'viewProjectDetails') {
+      }
+      else if (command == 'viewProjectDetails') {
         this.$router.push({
           name: 'ProjectDetails',
-          params: { projectId: this.projectId }
+          params: { projectId: this.projectId },
         })
-      } else {
+      }
+      else {
         this.$router.push({
           name: command,
-          params: { projectId: this.projectId }
+          params: { projectId: this.projectId },
         })
       }
     },
@@ -728,11 +405,12 @@ export default {
     },
     projectSaved(savedProject) {
       console.log('project updated', savedProject)
-      let index = this.projects.findIndex((project) => project.id === savedProject.id)
+      let index = this.projects.findIndex(project => project.id === savedProject.id)
 
       if (index >= 0) {
         this.projects.splice(index, 1, savedProject)
-      } else {
+      }
+      else {
         this.projects.unshift(savedProject)
         // If it's a new project, then swith to the board of it
         if (savedProject.isNew) {
@@ -763,11 +441,12 @@ export default {
       this.currentSprint = savedSprint
       utils.formatAndCaclSprintStatus(savedSprint)
 
-      let index = this.currentProject.sprints.findIndex((sprint) => sprint.id === savedSprint.id)
+      let index = this.currentProject.sprints.findIndex(sprint => sprint.id === savedSprint.id)
 
       if (index >= 0) {
         this.currentProject.sprints.splice(index, 1, savedSprint)
-      } else {
+      }
+      else {
         this.currentProject.sprints.unshift(savedSprint)
         if (refreshBoard) {
           this.refreshBoard()
@@ -775,7 +454,7 @@ export default {
       }
     },
     sprintDeleted(deletedSprint, refreshBoard = true) {
-      let index = this.currentProject.sprints.findIndex((sprint) => sprint.id === deletedSprint.id)
+      let index = this.currentProject.sprints.findIndex(sprint => sprint.id === deletedSprint.id)
       this.currentProject.sprints.splice(index, 1)
       // Current sprint deleted, switch to the previous sprint
       this.sprintChanged(index, refreshBoard)
@@ -801,10 +480,399 @@ export default {
       if (!document.webkitIsFullScreen && !document.mozFullScreen && !document.msFullscreenElement) {
         this.boardInFullscreen = false
       }
-    }
-  }
+    },
+  },
 }
 </script>
+
+<template>
+  <el-container class="base-layout-container">
+    <el-header class="layout-header">
+      <div class="flex items-center">
+        <div class="logo-container hidden-xs-only">
+          <img v-show="darkMode" class="logo" src="@/assets/images/logo-white.png">
+          <img v-show="!darkMode" class="logo" src="@/assets/images/logo-black.png">
+        </div>
+        <el-dropdown trigger="click" placement="bottom-start" @command="projectChanged">
+          <span class="select-project selector flex">
+            <Avatar
+              v-if="currentProject.name"
+              :name="currentProject.name"
+              :size="24"
+              :src="currentProject.avatar?.url"
+              :rounded="false"
+              class="mr-2"
+            />
+            <div class="current-project-name">
+              {{ currentProject?.name || $t('baseLayout.header.project.placeholder') }}
+            </div>
+            <el-icon><CaretBottom /></el-icon>
+          </span>
+          <template #dropdown>
+            <el-dropdown-menu class="header-project-dropdown-list" :class="{ wider: projects?.length }">
+              <el-dropdown-item command="newProject">
+                <div class="flex items-center py-1 font-medium">
+                  <el-icon size="16" class="ml-4px !mr-10px">
+                    <Plus />
+                  </el-icon>
+                  {{ $t('baseLayout.header.newProject') }}
+                </div>
+              </el-dropdown-item>
+              <el-dropdown-item v-for="projectItem in projects" :key="projectItem.id" :command="projectItem.id">
+                <div
+                  :class="`project-option-wrapper ${
+                    currentProject.id == projectItem.id ? 'dropdown-item-selected' : ''
+                  }`"
+                  :title="projectItem.name"
+                >
+                  <Avatar
+                    :name="projectItem.name"
+                    :size="24"
+                    :src="projectItem.avatar?.url"
+                    :rounded="false"
+                    class="min-w-24px mr-2"
+                  />
+                  <div class="project-name">
+                    {{ projectItem.name }}
+                  </div>
+                </div>
+              </el-dropdown-item>
+              <el-dropdown-item v-if="projects?.length" command="allMyProjects">
+                <el-icon size="20" class="ml-3px !mr-8px">
+                  <Menu />
+                </el-icon>
+                <div class="font-bold">
+                  {{ $t('baseLayout.header.project.showAll') }}
+                </div>
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+        <el-dropdown
+          v-if="showingBoard && currentProject?.sprints"
+          trigger="click"
+          placement="bottom-start"
+          @command="sprintChanged"
+        >
+          <span class="select-sprint selector flex">
+            <div class="current-sprint-name">
+              <span v-if="currentSprint?.backlog">
+                {{ $t('baseLayout.header.backlog') }}
+              </span>
+              <span v-else>
+                {{ currentSprint?.name || $t('baseLayout.header.sprint.placeholder') }}
+              </span>
+            </div>
+            <el-icon><CaretBottom /></el-icon>
+          </span>
+          <template #dropdown>
+            <el-dropdown-menu class="header-sprint-dropdown-list">
+              <el-dropdown-item command="newSprint">
+                <div class="flex items-center py-1 font-medium">
+                  <el-icon size="16" class="ml-4px !mr-10px">
+                    <Plus />
+                  </el-icon>
+                  {{ $t('baseLayout.header.newSprint') }}
+                </div>
+              </el-dropdown-item>
+              <el-dropdown-item
+                v-for="(sprintItem, sprintIndex) in currentProject.sprints"
+                :key="sprintItem.id"
+                :command="sprintIndex"
+              >
+                <div class="sprint-option-wrapper">
+                  <div
+                    :class="`sprint-name-row ${sprintItem.startDate ? 'sprint-option-name' : ''} ${
+                      sprintItem.id == currentSprint.id ? 'dropdown-item-selected' : ''
+                    }`"
+                  >
+                    <el-icon v-if="sprintItem.backlog" size="16" class="ml-4px !mr-10px">
+                      <Box />
+                    </el-icon>
+                    <span class="sprint-name" :title="sprintItem.name">{{
+                      sprintItem.backlog ? $t('baseLayout.header.backlog') : sprintItem.name
+                    }}</span>
+                  </div>
+                  <div v-if="sprintItem.startDate" class="form-field-tip sprint-date-range-row">
+                    <span class="mr-16px">{{ sprintItem.startDateFormatted || sprintItem.startDate }} ~
+                      {{ sprintItem.endDateFormatted || sprintItem.endDate }}</span>
+                    <StatusTag
+                      v-if="sprintItem.status"
+                      :status="sprintItem.status"
+                      :label="$t(`sprintStatuses.${sprintItem.status}`)"
+                    />
+                  </div>
+                </div>
+              </el-dropdown-item>
+              <el-dropdown-item command="viewProjectSprints">
+                <div class="flex items-center py-1 font-medium">
+                  <el-icon size="16" class="ml-4px !mr-10px">
+                    <Timer />
+                  </el-icon>
+                  {{ $t('baseLayout.header.listSprints') }}
+                </div>
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+      </div>
+      <div class="right-links">
+        <!-- <a href="https://github.com/gogoscrum/gogoscrum-rest-service" target="_blank" class="github-badge">
+          <el-image
+            src="https://img.shields.io/github/stars/gogoscrum/gogoscrum-rest-service?style=flat&logo=github&color=0d9c89">
+            <template #error>
+              <span style="visibility: hidden">If cannot access Github, just don't show the badge.</span>
+            </template>
+          </el-image>
+        </a> -->
+        <el-dropdown trigger="click" placement="bottom" @command="operatingCommand">
+          <span class="create-new-icon selector">
+            <el-icon><CirclePlus /></el-icon>
+          </span>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item icon="Plus" command="newProject">
+                {{ $t('baseLayout.header.newProject') }}
+              </el-dropdown-item>
+              <el-dropdown-item v-if="showingBoard && currentProject?.isDeveloper" icon="Plus" command="newSprint">
+                {{ $t('baseLayout.header.newSprint') }}
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+        <el-divider direction="vertical" class="hidden-sm-and-down" />
+        <div v-if="currentProject?.id" class="search-container selector hidden-xs-only" @click="showIssueFinder">
+          <IssueFinder
+            v-if="issueFinderVisible"
+            :project-id="currentProject.id"
+            @change="issueSelected"
+            @blur="issueFinderBlur"
+          />
+          <el-icon><Search /></el-icon>
+        </div>
+        <IssueFilter
+          v-if="currentProject?.id && showingBoard"
+          ref="issueFilter"
+          v-model="filter"
+          :project="currentProject"
+          class="selector"
+          @change="filterChanged"
+        />
+        <div
+          v-if="showingBoard"
+          class="selector hidden-sm-and-down"
+          :title="$t('baseLayout.header.fullScreen')"
+          @click="toggleFullscreen"
+        >
+          <span :class="`iconfont ${boardInFullscreen ? 'icon-full-screen-cancel' : 'icon-full-screen'}`" />
+        </div>
+        <el-dropdown v-if="showingBoard" trigger="click" placement="bottom" @command="changeTheme">
+          <span class="selector" :title="$t('baseLayout.header.theme.title')">
+            <span class="iconfont icon-skin" />
+          </span>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item command="classic">
+                <div :class="`them-menu-item ${currentUser.preference?.theme == 'classic' ? 'active' : ''}`">
+                  <div>{{ $t('baseLayout.header.theme.classic') }}</div>
+                  <el-icon v-if="currentUser.preference?.theme == 'classic'">
+                    <Check />
+                  </el-icon>
+                </div>
+              </el-dropdown-item>
+              <el-dropdown-item command="clean">
+                <div :class="`them-menu-item ${currentUser.preference?.theme == 'clean' ? 'active' : ''}`">
+                  <div>{{ $t('baseLayout.header.theme.clean') }}</div>
+                  <el-icon v-if="currentUser.preference?.theme == 'clean'">
+                    <Check />
+                  </el-icon>
+                </div>
+              </el-dropdown-item>
+              <el-dropdown-item command="sticky-note">
+                <div
+                  :class="`them-menu-item ${
+                    (currentUser.preference?.theme || 'sticky-note') == 'sticky-note' ? 'active' : ''
+                  }`"
+                >
+                  <div>{{ $t('baseLayout.header.theme.sticky-note') }}</div>
+                  <el-icon v-if="(currentUser.preference?.theme || 'sticky-note') == 'sticky-note'">
+                    <Check />
+                  </el-icon>
+                </div>
+              </el-dropdown-item>
+              <el-dropdown-item divided command="toggleMiniMode">
+                <div :class="`them-menu-item ${miniMode ? 'active' : ''}`">
+                  <div>{{ $t('baseLayout.header.theme.miniMode') }}</div>
+                  <el-icon v-if="miniMode">
+                    <Check />
+                  </el-icon>
+                </div>
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+        <div
+          v-if="currentProject?.id"
+          class="project-member-count selector"
+          :title="$t('baseLayout.header.projectMember')"
+          @click="editMember"
+        >
+          <span class="iconfont icon-ico-user-group-off project-members-icon" />
+          <span class="member-count">{{ currentProject?.projectMembers?.length }}</span>
+        </div>
+
+        <el-dropdown
+          v-if="currentProject?.id"
+          trigger="click"
+          placement="bottom"
+          popper-class="header-more-menu-popup"
+          @command="operatingCommand"
+        >
+          <span class="selector">
+            <el-icon><MoreFilled /></el-icon>
+          </span>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item
+                v-if="showingBoard && currentSprint && !currentSprint.backlog && currentProject.isDeveloper"
+                icon="Timer"
+                command="updateSprint"
+              >
+                {{ $t('baseLayout.header.editSprint') }}
+              </el-dropdown-item>
+              <template v-if="showingBoard && currentProject">
+                <hr v-if="!currentSprint.backlog && currentProject.isDeveloper">
+                <el-dropdown-item icon="Box" command="Backlog">
+                  {{ $t('baseLayout.header.backlog') }}
+                </el-dropdown-item>
+                <el-dropdown-item icon="Files" command="IssueList">
+                  {{
+                    $t('baseLayout.header.issues')
+                  }}
+                </el-dropdown-item>
+                <el-dropdown-item icon="Odometer" command="TestCaseList">
+                  {{
+                    $t('baseLayout.header.testCases')
+                  }}
+                </el-dropdown-item>
+                <el-dropdown-item icon="FolderOpened" command="FileList">
+                  {{
+                    $t('baseLayout.header.files')
+                  }}
+                </el-dropdown-item>
+                <el-dropdown-item icon="Document" command="DocList">
+                  {{
+                    $t('baseLayout.header.docs')
+                  }}
+                </el-dropdown-item>
+                <hr>
+                <el-dropdown-item icon="DataLine" command="viewBurnDown">
+                  {{ $t('baseLayout.header.burndown') }}
+                </el-dropdown-item>
+              </template>
+              <el-dropdown-item icon="Setting" :disabled="!currentProject" command="viewProjectDetails">
+                {{ $t('baseLayout.header.projectDetails') }}
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+        <el-divider direction="vertical" class="hidden-sm-and-down" />
+        <div class="dark-mode-switch hidden-xs-only">
+          <el-switch
+            v-model="darkMode"
+            inline-prompt
+            size="small"
+            active-icon="Moon"
+            inactive-icon="Sunny"
+            @change="toggleDark"
+          />
+        </div>
+        <el-divider v-if="currentProject?.id" direction="vertical" class="hidden-sm-and-down" />
+        <LanguageSelector class="selector" @language-changed="languageChanged" />
+        <el-dropdown trigger="click" @command="userDropCommand">
+          <div class="selector current-user-info">
+            <Avatar :name="currentUser.nickname" :src="currentUser.avatar?.url" :size="20" show-name />
+            <el-icon class="ml-1">
+              <CaretBottom />
+            </el-icon>
+          </div>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item command="MyProjects" icon="Menu">
+                {{ $t('baseLayout.header.myProjects') }}
+              </el-dropdown-item>
+              <el-dropdown-item command="UserInfo" icon="User">
+                {{ $t('baseLayout.header.profile') }}
+              </el-dropdown-item>
+              <el-dropdown-item v-if="lang === 'cn'" divided @click.prevent>
+                <el-dropdown placement="left">
+                  <div class="flex items-center">
+                    <el-icon><ChatLineRound /></el-icon> 社区交流
+                  </div>
+                  <template #dropdown>
+                    <ContactPop />
+                  </template>
+                </el-dropdown>
+              </el-dropdown-item>
+              <el-dropdown-item v-else divided @click.prevent>
+                <el-dropdown placement="left">
+                  <div class="flex items-center">
+                    <el-icon><ChatLineRound /></el-icon> Community
+                  </div>
+                  <template #dropdown>
+                    <div class="community-popover-container discord">
+                      <img src="@/assets/images/discord.png" class="discord-icon">
+                      <a href="https://discord.gg/FBdf43BZ" target="_blank"> Join gogoscrum user group on Discord </a>
+                    </div>
+                  </template>
+                </el-dropdown>
+              </el-dropdown-item>
+
+              <el-dropdown-item divided command="Logout" icon="SwitchButton">
+                {{ $t('baseLayout.header.signout') }}
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+      </div>
+    </el-header>
+    <el-main v-loading="loading" class="layout-body">
+      <template v-if="projectId">
+        <router-view v-if="currentProject.id" />
+      </template>
+      <template v-else>
+        <router-view />
+      </template>
+    </el-main>
+    <ProjectEdit
+      v-if="projectDialogVisible"
+      :original-project="editProject"
+      @project-form-closed="projectFormClosed"
+      @project-saved="projectSaved"
+      @project-deleted="projectDeleted"
+    />
+    <SprintEdit
+      v-if="editSprintDialogVisible"
+      :sprint-id="sprintId"
+      :project="{ id: projectId, owner: currentProject.owner }"
+      @sprint-form-closed="sprintFormClosed"
+      @sprint-saved="sprintSaved"
+      @sprint-deleted="sprintDeleted"
+    />
+    <ProjectMember
+      :project.async="currentProject"
+      :original-user-drawer-visible="editMemberDrawerVisible"
+      @on-drawer-closed="drawerClosed"
+    />
+    <UserInfo v-if="userInfoDialogVisible" @user-info-closed="userInfoClosed" @user-info-updated="userInfoUpdated" />
+    <IssueEdit
+      v-if="editingIssue?.id"
+      :edit-issue-id="editingIssue.id"
+      :project-id="currentProject.id"
+      @issue-form-closed="issueDialogClosed"
+    />
+  </el-container>
+</template>
 
 <style lang="less">
 .community-popover-container {

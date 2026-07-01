@@ -1,30 +1,30 @@
-<template>
-  <div class="status-tag-container">
-    <span :class="`status-tag ${status}`">{{ label || status }}</span>
-  </div>
-</template>
-
 <script>
 export default {
   props: {
     status: {
       type: String,
-      default: null
+      default: null,
     },
     label: {
       type: String,
       require: false,
-      default: null
-    }
+      default: null,
+    },
   },
   data() {
     return {}
   },
   created() {},
   mounted() {},
-  methods: {}
+  methods: {},
 }
 </script>
+
+<template>
+  <div class="status-tag-container">
+    <span :class="`status-tag ${status}`">{{ label || status }}</span>
+  </div>
+</template>
 
 <style lang="less" scoped>
 .status-tag-container {

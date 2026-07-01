@@ -1,44 +1,46 @@
-<template>
-  <el-dialog
-    :title="file.name"
-    v-model="dialogVisible"
-    top="5vh"
-    :fullscreen="isInMobile"
-    :draggable="true"
-    @close="$emit('close')"
-    class="pdf-viewer-dialog"
-    width="960px">
-    <VuePdfEmbed :source="file.url"></VuePdfEmbed>
-  </el-dialog>
-</template>
 <script>
-import utils from '@/utils/util.js'
 import VuePdfEmbed from 'vue-pdf-embed'
+import utils from '@/utils/util.js'
 
 export default {
   components: {
-    VuePdfEmbed
+    VuePdfEmbed,
   },
   props: {
     file: {
       type: Object,
       default: () => {
         return {}
-      }
-    }
+      },
+    },
   },
   emits: ['closed'],
   data() {
     return {
       isInMobile: utils.isInMobile(),
-      dialogVisible: true
+      dialogVisible: true,
     }
   },
   created() {},
   mounted() {},
-  methods: {}
+  methods: {},
 }
 </script>
+
+<template>
+  <el-dialog
+    v-model="dialogVisible"
+    :title="file.name"
+    top="5vh"
+    :fullscreen="isInMobile"
+    :draggable="true"
+    class="pdf-viewer-dialog"
+    width="960px"
+    @close="$emit('close')"
+  >
+    <VuePdfEmbed :source="file.url" />
+  </el-dialog>
+</template>
 
 <style lang="less">
 .pdf-viewer-dialog {

@@ -1,8 +1,8 @@
-import { defineConfig, loadEnv } from 'vite'
+import { fileURLToPath, URL } from 'node:url'
 import vue from '@vitejs/plugin-vue'
-import { fileURLToPath, URL } from 'url'
-import UnoCSS from 'unocss/vite'
 import serveStatic from 'serve-static'
+import UnoCSS from 'unocss/vite'
+import { defineConfig, loadEnv } from 'vite'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd())
@@ -18,16 +18,16 @@ export default defineConfig(({ mode }) => {
             '/lfs', // Your target URL path
             serveStatic(env.VITE_FILE_PATH, {
               // Your local folder path
-              index: false // Disable directory listing
-            })
+              index: false, // Disable directory listing
+            }),
           )
-        }
-      }
+        },
+      },
     ],
     resolve: {
       alias: {
-        '@': fileURLToPath(new URL('./src', import.meta.url))
-      }
+        '@': fileURLToPath(new URL('./src', import.meta.url)),
+      },
     },
     server: {
       https: false,
@@ -38,19 +38,19 @@ export default defineConfig(({ mode }) => {
           target: 'http://localhost:8080',
           changeOrigin: true,
           secure: false,
-          rewrite: (path) => path.replace(/^\/api/, '')
+          rewrite: path => path.replace(/^\/api/, ''),
         },
         '/ws': {
           target: 'ws://localhost:8080/websocket',
           changeOrigin: true,
           secure: false,
-          rewrite: (path) => path.replace(/^\/ws/, '')
-        }
-      }
+          rewrite: path => path.replace(/^\/ws/, ''),
+        },
+      },
     },
     build: {
       target: 'es2015',
-      cssTarget: 'chrome78'
-    }
+      cssTarget: 'chrome78',
+    },
   }
 })

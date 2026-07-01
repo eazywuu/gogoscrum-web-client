@@ -1,8 +1,40 @@
+<script>
+import ContactPop from '@/components/common/ContactPop.vue'
+import LanguageSelector from '@/components/common/LanguageSelector.vue'
+import utils from '@/utils/util'
+
+export default {
+  name: 'PublicLayout',
+  components: {
+    LanguageSelector,
+    ContactPop,
+  },
+  data() {
+    return {
+      lang: localStorage.locale || utils.getLang(),
+    }
+  },
+  computed: {
+    isInMobile() {
+      return utils.isInMobile()
+    },
+  },
+  watch: {},
+  created() {},
+  mounted() {},
+  methods: {
+    languageChanged(lang) {
+      this.lang = lang
+    },
+  },
+}
+</script>
+
 <template>
   <el-container class="public-layout-container">
     <el-header class="header">
       <router-link :to="{ name: 'Homepage' }" class="logo-container">
-        <img src="/src/assets/images/logo-black.png" class="logo" />
+        <img src="/src/assets/images/logo-black.png" class="logo">
       </router-link>
       <div class="links-container">
         <!-- <a
@@ -18,18 +50,22 @@
           </el-image>
         </a> -->
         <div class="link-item">
-          <router-link :to="{ name: 'Login' }">{{ $t('homepage.header.signin') }}</router-link>
+          <router-link :to="{ name: 'Login' }">
+            {{ $t('homepage.header.signin') }}
+          </router-link>
         </div>
         <!-- <div class="link-item">
           <router-link :to="{ name: 'Register' }">{{ $t('homepage.header.signup') }}</router-link>
         </div> -->
         <div class="link-item">
-          <router-link :to="{ name: 'OpenSource' }">{{ $t('homepage.header.opensource') }}</router-link>
+          <router-link :to="{ name: 'OpenSource' }">
+            {{ $t('homepage.header.opensource') }}
+          </router-link>
         </div>
         <div class="link-item">
           <a href="https://college.gogoscrum.com" target="_blank" rel="noopener">{{ $t('homepage.header.academy') }}</a>
         </div>
-        <LanguageSelector class="link-item" @languageChanged="languageChanged" />
+        <LanguageSelector class="link-item" @language-changed="languageChanged" />
       </div>
     </el-header>
     <el-main class="body">
@@ -41,7 +77,7 @@
 
         <el-popover v-if="lang === 'cn'" placement="top" width="600">
           <template #reference>
-            <img src="@/assets/images/qr-icon.png" class="qr-code-icon" />
+            <img src="@/assets/images/qr-icon.png" class="qr-code-icon">
           </template>
           <template #default>
             <ContactPop />
@@ -51,38 +87,6 @@
     </el-footer>
   </el-container>
 </template>
-
-<script>
-import utils from '@/utils/util'
-import LanguageSelector from '@/components/common/LanguageSelector.vue'
-import ContactPop from '@/components/common/ContactPop.vue'
-
-export default {
-  name: 'PublicLayout',
-  components: {
-    LanguageSelector,
-    ContactPop
-  },
-  data() {
-    return {
-      lang: localStorage['locale'] || utils.getLang()
-    }
-  },
-  computed: {
-    isInMobile() {
-      return utils.isInMobile()
-    }
-  },
-  watch: {},
-  created() {},
-  mounted() {},
-  methods: {
-    languageChanged(lang) {
-      this.lang = lang
-    }
-  }
-}
-</script>
 
 <style lang="less" scoped>
 .public-layout-container {

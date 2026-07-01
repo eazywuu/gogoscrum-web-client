@@ -1,248 +1,13 @@
-<template>
-  <el-container class="project-layout-container">
-    <el-aside :class="`left-side-bar ${menuCollapsed ? 'collapsed' : ''}`">
-      <el-menu ref="menu" :router="true" :collapse="menuCollapsed" :collapse-transition="false" class="left-menu">
-        <el-menu-item
-          index="Board"
-          class="back-to-board-row"
-          :route="{
-            name: 'Board',
-            params: { projectId: projectId, sprintId: sprintId }
-          }">
-          <el-icon class="solid-round-icon"><Back /></el-icon>
-          <template #title
-            ><span>{{ $t('projectLayout.returnToBoard') }}</span></template
-          >
-        </el-menu-item>
-        <el-menu-item
-          index="SprintList"
-          :route="{ name: 'SprintList', params: { projectId: projectId } }"
-          :class="$route.name == 'SprintList' ? 'menu-selected' : ''">
-          <el-icon><Timer /></el-icon>
-          <template #title
-            ><span>{{ $t('projectLayout.menu.sprint') }}</span></template
-          >
-        </el-menu-item>
-        <el-menu-item
-          index="Backlog"
-          :route="{ name: 'Backlog', params: { projectId: projectId } }"
-          :class="$route.name == 'Backlog' ? 'menu-selected' : ''">
-          <el-icon><Box /></el-icon>
-          <template #title
-            ><span>{{ $t('projectLayout.menu.backlog') }}</span></template
-          >
-        </el-menu-item>
-
-        <el-sub-menu index="Issues" class="menu-item">
-          <template #title>
-            <el-icon><Files /></el-icon>
-            <span>{{ $t('projectLayout.menu.issue') }}</span>
-          </template>
-          <el-menu-item-group>
-            <el-menu-item
-              index="IssueList"
-              :route="{ name: 'IssueList', params: { projectId: projectId } }"
-              :class="$route.name == 'IssueList' && !$route.query.filterId ? 'menu-selected' : ''">
-              <span>{{ $t('issueFilter.allIssues') }}</span>
-            </el-menu-item>
-            <template v-for="(filter, index) in issueFilters" :key="filter.id">
-              <el-menu-item
-                index="IssueList"
-                :route="{
-                  name: 'IssueList',
-                  params: { projectId: projectId },
-                  query: { filterId: filter.id }
-                }"
-                class="filter-container"
-                :class="{ 'menu-selected': $route.query.filterId === filter.id }">
-                <span class="filter-name">{{ filter.name }}</span>
-                <el-dropdown trigger="click" :teleported="false">
-                  <el-icon class="action-icon"><MoreFilled /></el-icon>
-                  <template #dropdown>
-                    <el-dropdown-menu>
-                      <el-dropdown-item icon="Edit" @click="editFilter(index, filter)">{{
-                        $t('issueFilter.actions.rename')
-                      }}</el-dropdown-item>
-                      <el-dropdown-item icon="DocumentCopy" @click="copyFilter(index, filter)">{{
-                        $t('issueFilter.actions.copy')
-                      }}</el-dropdown-item>
-                      <el-dropdown-item icon="Delete" @click="deleteFilter(index, filter)">{{
-                        $t('issueFilter.actions.delete')
-                      }}</el-dropdown-item>
-                    </el-dropdown-menu>
-                  </template>
-                </el-dropdown>
-              </el-menu-item>
-            </template>
-          </el-menu-item-group>
-        </el-sub-menu>
-        <el-menu-item
-          index="FileList"
-          :route="{ name: 'FileList', params: { projectId: projectId } }"
-          :class="$route.name == 'FileList' ? 'menu-selected' : ''">
-          <el-icon><FolderOpened /></el-icon>
-          <template #title
-            ><span>{{ $t('projectLayout.menu.file') }}</span></template
-          >
-        </el-menu-item>
-        <el-menu-item
-          index="DocList"
-          :route="{ name: 'DocList', params: { projectId: projectId } }"
-          :class="{ 'menu-selected': ['DocList', 'DocDetails'].includes($route.name) }">
-          <el-icon><Document /></el-icon>
-          <template #title
-            ><span>{{ $t('projectLayout.menu.doc') }}</span></template
-          >
-        </el-menu-item>
-
-        <el-sub-menu index="Testing" class="menu-item">
-          <template #title>
-            <el-icon><Odometer /></el-icon>
-            <span>{{ $t('projectLayout.menu.testing') }}</span>
-          </template>
-          <el-menu-item-group>
-            <el-menu-item
-              index="TestCaseList"
-              :route="{
-                name: 'TestCaseList',
-                params: { projectId: projectId }
-              }"
-              :class="{ 'menu-selected': ['TestCaseList', 'TestCaseEdit', 'TestCaseDetails'].includes($route.name) }">
-              <span>{{ $t('projectLayout.menu.testCase') }}</span>
-            </el-menu-item>
-            <el-menu-item
-              index="TestPlanList"
-              :route="{
-                name: 'TestPlanList',
-                params: { projectId: projectId }
-              }"
-              :class="{ 'menu-selected': ['TestPlanList', 'TestPlanDetails'].includes($route.name) }">
-              <span>{{ $t('projectLayout.menu.testPlan') }}</span>
-            </el-menu-item>
-            <el-menu-item
-              index="TestRunList"
-              :route="{
-                name: 'TestRunList',
-                params: { projectId: projectId }
-              }"
-              :class="$route.name == 'TestRunList' ? 'menu-selected' : ''">
-              <span>{{ $t('projectLayout.menu.testRun') }}</span>
-            </el-menu-item>
-            <el-menu-item
-              index="TestReportList"
-              :route="{
-                name: 'TestReportList',
-                params: { projectId: projectId }
-              }"
-              :class="$route.name == 'TestReportList' ? 'menu-selected' : ''">
-              <span>{{ $t('projectLayout.menu.testReport') }}</span>
-            </el-menu-item>
-          </el-menu-item-group>
-        </el-sub-menu>
-
-        <el-sub-menu index="Charts" class="menu-item">
-          <template #title>
-            <el-icon><DataLine /></el-icon>
-            <span>{{ $t('projectLayout.menu.charts') }}</span>
-          </template>
-          <el-menu-item-group>
-            <el-menu-item
-              index="BurndownChart"
-              :route="{
-                name: 'BurndownChart',
-                params: { projectId: projectId, sprintId: sprintId }
-              }"
-              :class="$route.name == 'BurndownChart' ? 'menu-selected' : ''">
-              <span>{{ $t('projectLayout.menu.burndown') }}</span>
-            </el-menu-item>
-            <el-menu-item
-              index="VelocityChart"
-              :route="{
-                name: 'VelocityChart',
-                params: { projectId: projectId }
-              }"
-              :class="$route.name == 'VelocityChart' ? 'menu-selected' : ''">
-              <span>{{ $t('projectLayout.menu.velocity') }}</span>
-            </el-menu-item>
-            <el-menu-item
-              index="CumulativeFlowChart"
-              :route="{
-                name: 'CumulativeFlowChart',
-                params: { projectId: projectId, sprintId: sprintId }
-              }"
-              :class="$route.name == 'CumulativeFlowChart' ? 'menu-selected' : ''">
-              <span>{{ $t('projectLayout.menu.cumulative') }}</span>
-            </el-menu-item>
-          </el-menu-item-group>
-        </el-sub-menu>
-        <el-sub-menu index="projectSettings" class="menu-item">
-          <template #title>
-            <el-icon><set-up /></el-icon>
-            <span>{{ $t('projectLayout.menu.setting') }}</span>
-          </template>
-          <el-menu-item-group>
-            <el-menu-item
-              index="ProjectDetails"
-              :route="{ name: 'ProjectDetails', params: { projectId: projectId } }"
-              :class="$route.name == 'ProjectDetails' ? 'menu-selected' : ''">
-              <span>{{ $t('projectLayout.menu.projectDetails') }}</span>
-            </el-menu-item>
-            <el-menu-item
-              index="Components"
-              :route="{ name: 'Components', params: { projectId: projectId } }"
-              :class="$route.name == 'Components' ? 'menu-selected' : ''">
-              <span>{{ $t('projectLayout.menu.component') }}</span>
-            </el-menu-item>
-            <el-menu-item
-              index="Tags"
-              :route="{ name: 'Tags', params: { projectId: projectId } }"
-              :class="$route.name == 'Tags' ? 'menu-selected' : ''">
-              <span>{{ $t('projectLayout.menu.tag') }}</span>
-            </el-menu-item>
-          </el-menu-item-group>
-        </el-sub-menu>
-        <el-sub-menu index="more" class="-menu-item">
-          <template #title>
-            <el-icon><MoreFilled /></el-icon>
-            <span>{{ $t('projectLayout.menu.more') }}</span>
-          </template>
-          <el-menu-item-group>
-            <el-menu-item
-              index="InvitationList"
-              :route="{
-                name: 'InvitationList',
-                params: { projectId: projectId }
-              }"
-              :class="$route.name == 'InvitationList' ? 'menu-selected' : ''">
-              <span>{{ $t('projectLayout.menu.invitation') }}</span>
-            </el-menu-item>
-          </el-menu-item-group>
-        </el-sub-menu>
-      </el-menu>
-    </el-aside>
-    <el-main class="main-content">
-      <router-view v-if="project.id" v-slot="{ Component, route }">
-        <component :is="Component" :key="route.path" />
-      </router-view>
-    </el-main>
-  </el-container>
-  <IssueFilterEdit
-    v-if="editingFilter"
-    :original-filter="editingFilter"
-    @closed="editingFilter = false"
-    @saved="filterSaved" />
-</template>
-
 <script>
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { projectApi } from '@/api/project.js'
 import { issueFilterApi } from '@/api/issue.js'
+import { projectApi } from '@/api/project.js'
 import IssueFilterEdit from '@/components/issue/IssueFilterEdit.vue'
 
 export default {
   name: 'ProjectLayout',
   components: {
-    IssueFilterEdit
+    IssueFilterEdit,
   },
   data() {
     return {
@@ -251,7 +16,7 @@ export default {
       sprintId: null,
       menuCollapsed: false,
       issueFilters: [],
-      editingFilter: null
+      editingFilter: null,
     }
   },
   created() {
@@ -260,7 +25,8 @@ export default {
 
     if (this.projectId) {
       this.loadProject()
-    } else {
+    }
+    else {
       console.error('Project ID is missing')
     }
 
@@ -291,11 +57,12 @@ export default {
       if (cachedProject && cachedProject.id === this.projectId) {
         this.project = cachedProject
         console.log('project loaded from store:', this.project)
-      } else {
+      }
+      else {
         projectApi.getById(this.projectId).then((res) => {
           this.project = res.data
           let currentUser = this.$store.get('user')
-          let projectMember = this.project.projectMembers.filter((member) => member.user.id == currentUser.id)[0]
+          let projectMember = this.project.projectMembers.filter(member => member.user.id == currentUser.id)[0]
           if (projectMember.role == 'OWNER' || projectMember.role == 'DEVELOPER') {
             this.project.isDeveloper = true
           }
@@ -308,20 +75,25 @@ export default {
       let route = this.$route.name
       if (['BurndownChart', 'VelocityChart', 'CumulativeFlowChart'].includes(route)) {
         this.$refs.menu.open('Charts')
-      } else if (['ProjectDetails', 'Tags'].includes(route)) {
+      }
+      else if (['ProjectDetails', 'Tags'].includes(route)) {
         this.$refs.menu.open('projectSettings')
-      } else if (['InvitationList'].includes(route)) {
+      }
+      else if (['InvitationList'].includes(route)) {
         this.$refs.menu.open('more')
-      } else if (['IssueList'].includes(route)) {
+      }
+      else if (['IssueList'].includes(route)) {
         this.$refs.menu.open('Issues')
-      } else if (route.startsWith('Test')) {
+      }
+      else if (route.startsWith('Test')) {
         this.$refs.menu.open('Testing')
       }
     },
     setMenuCollpaseFlag() {
       if (document.body.clientWidth < 680) {
         this.menuCollapsed = true
-      } else {
+      }
+      else {
         this.menuCollapsed = false
       }
     },
@@ -338,7 +110,7 @@ export default {
       this.editingFilter = filter
     },
     filterSaved(filter) {
-      let index = this.issueFilters.findIndex((item) => item.id == filter.id)
+      let index = this.issueFilters.findIndex(item => item.id == filter.id)
       if (index >= 0) {
         this.issueFilters.splice(index, 1, filter)
       }
@@ -347,7 +119,7 @@ export default {
       issueFilterApi.copy(filter.id).then((res) => {
         this.issueFilters.push(res.data)
         ElMessage.success({
-          message: this.$t('issueFilter.msg.filterCopied')
+          message: this.$t('issueFilter.msg.filterCopied'),
         })
       })
     },
@@ -358,21 +130,285 @@ export default {
         {
           type: 'warning',
           dangerouslyUseHTMLString: true,
-          draggable: true
-        }
+          draggable: true,
+        },
       ).then(() => {
         issueFilterApi.delete(filter.id).then((res) => {
           this.issueFilters.splice(index, 1)
           ElMessage.success({
-            message: this.$t('issueFilter.msg.filterDeleted')
+            message: this.$t('issueFilter.msg.filterDeleted'),
           })
           this.$router.push({ name: 'IssueList', params: { projectId: this.projectId } })
         })
       })
-    }
-  }
+    },
+  },
 }
 </script>
+
+<template>
+  <el-container class="project-layout-container">
+    <el-aside :class="`left-side-bar ${menuCollapsed ? 'collapsed' : ''}`">
+      <el-menu ref="menu" :router="true" :collapse="menuCollapsed" :collapse-transition="false" class="left-menu">
+        <el-menu-item
+          index="Board"
+          class="back-to-board-row"
+          :route="{
+            name: 'Board',
+            params: { projectId, sprintId },
+          }"
+        >
+          <el-icon class="solid-round-icon">
+            <Back />
+          </el-icon>
+          <template #title>
+            <span>{{ $t('projectLayout.returnToBoard') }}</span>
+          </template>
+        </el-menu-item>
+        <el-menu-item
+          index="SprintList"
+          :route="{ name: 'SprintList', params: { projectId } }"
+          :class="$route.name == 'SprintList' ? 'menu-selected' : ''"
+        >
+          <el-icon><Timer /></el-icon>
+          <template #title>
+            <span>{{ $t('projectLayout.menu.sprint') }}</span>
+          </template>
+        </el-menu-item>
+        <el-menu-item
+          index="Backlog"
+          :route="{ name: 'Backlog', params: { projectId } }"
+          :class="$route.name == 'Backlog' ? 'menu-selected' : ''"
+        >
+          <el-icon><Box /></el-icon>
+          <template #title>
+            <span>{{ $t('projectLayout.menu.backlog') }}</span>
+          </template>
+        </el-menu-item>
+
+        <el-sub-menu index="Issues" class="menu-item">
+          <template #title>
+            <el-icon><Files /></el-icon>
+            <span>{{ $t('projectLayout.menu.issue') }}</span>
+          </template>
+          <el-menu-item-group>
+            <el-menu-item
+              index="IssueList"
+              :route="{ name: 'IssueList', params: { projectId } }"
+              :class="$route.name == 'IssueList' && !$route.query.filterId ? 'menu-selected' : ''"
+            >
+              <span>{{ $t('issueFilter.allIssues') }}</span>
+            </el-menu-item>
+            <template v-for="(filter, index) in issueFilters" :key="filter.id">
+              <el-menu-item
+                index="IssueList"
+                :route="{
+                  name: 'IssueList',
+                  params: { projectId },
+                  query: { filterId: filter.id },
+                }"
+                class="filter-container"
+                :class="{ 'menu-selected': $route.query.filterId === filter.id }"
+              >
+                <span class="filter-name">{{ filter.name }}</span>
+                <el-dropdown trigger="click" :teleported="false">
+                  <el-icon class="action-icon">
+                    <MoreFilled />
+                  </el-icon>
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item icon="Edit" @click="editFilter(index, filter)">
+                        {{
+                          $t('issueFilter.actions.rename')
+                        }}
+                      </el-dropdown-item>
+                      <el-dropdown-item icon="DocumentCopy" @click="copyFilter(index, filter)">
+                        {{
+                          $t('issueFilter.actions.copy')
+                        }}
+                      </el-dropdown-item>
+                      <el-dropdown-item icon="Delete" @click="deleteFilter(index, filter)">
+                        {{
+                          $t('issueFilter.actions.delete')
+                        }}
+                      </el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
+              </el-menu-item>
+            </template>
+          </el-menu-item-group>
+        </el-sub-menu>
+        <el-menu-item
+          index="FileList"
+          :route="{ name: 'FileList', params: { projectId } }"
+          :class="$route.name == 'FileList' ? 'menu-selected' : ''"
+        >
+          <el-icon><FolderOpened /></el-icon>
+          <template #title>
+            <span>{{ $t('projectLayout.menu.file') }}</span>
+          </template>
+        </el-menu-item>
+        <el-menu-item
+          index="DocList"
+          :route="{ name: 'DocList', params: { projectId } }"
+          :class="{ 'menu-selected': ['DocList', 'DocDetails'].includes($route.name) }"
+        >
+          <el-icon><Document /></el-icon>
+          <template #title>
+            <span>{{ $t('projectLayout.menu.doc') }}</span>
+          </template>
+        </el-menu-item>
+
+        <el-sub-menu index="Testing" class="menu-item">
+          <template #title>
+            <el-icon><Odometer /></el-icon>
+            <span>{{ $t('projectLayout.menu.testing') }}</span>
+          </template>
+          <el-menu-item-group>
+            <el-menu-item
+              index="TestCaseList"
+              :route="{
+                name: 'TestCaseList',
+                params: { projectId },
+              }"
+              :class="{ 'menu-selected': ['TestCaseList', 'TestCaseEdit', 'TestCaseDetails'].includes($route.name) }"
+            >
+              <span>{{ $t('projectLayout.menu.testCase') }}</span>
+            </el-menu-item>
+            <el-menu-item
+              index="TestPlanList"
+              :route="{
+                name: 'TestPlanList',
+                params: { projectId },
+              }"
+              :class="{ 'menu-selected': ['TestPlanList', 'TestPlanDetails'].includes($route.name) }"
+            >
+              <span>{{ $t('projectLayout.menu.testPlan') }}</span>
+            </el-menu-item>
+            <el-menu-item
+              index="TestRunList"
+              :route="{
+                name: 'TestRunList',
+                params: { projectId },
+              }"
+              :class="$route.name == 'TestRunList' ? 'menu-selected' : ''"
+            >
+              <span>{{ $t('projectLayout.menu.testRun') }}</span>
+            </el-menu-item>
+            <el-menu-item
+              index="TestReportList"
+              :route="{
+                name: 'TestReportList',
+                params: { projectId },
+              }"
+              :class="$route.name == 'TestReportList' ? 'menu-selected' : ''"
+            >
+              <span>{{ $t('projectLayout.menu.testReport') }}</span>
+            </el-menu-item>
+          </el-menu-item-group>
+        </el-sub-menu>
+
+        <el-sub-menu index="Charts" class="menu-item">
+          <template #title>
+            <el-icon><DataLine /></el-icon>
+            <span>{{ $t('projectLayout.menu.charts') }}</span>
+          </template>
+          <el-menu-item-group>
+            <el-menu-item
+              index="BurndownChart"
+              :route="{
+                name: 'BurndownChart',
+                params: { projectId, sprintId },
+              }"
+              :class="$route.name == 'BurndownChart' ? 'menu-selected' : ''"
+            >
+              <span>{{ $t('projectLayout.menu.burndown') }}</span>
+            </el-menu-item>
+            <el-menu-item
+              index="VelocityChart"
+              :route="{
+                name: 'VelocityChart',
+                params: { projectId },
+              }"
+              :class="$route.name == 'VelocityChart' ? 'menu-selected' : ''"
+            >
+              <span>{{ $t('projectLayout.menu.velocity') }}</span>
+            </el-menu-item>
+            <el-menu-item
+              index="CumulativeFlowChart"
+              :route="{
+                name: 'CumulativeFlowChart',
+                params: { projectId, sprintId },
+              }"
+              :class="$route.name == 'CumulativeFlowChart' ? 'menu-selected' : ''"
+            >
+              <span>{{ $t('projectLayout.menu.cumulative') }}</span>
+            </el-menu-item>
+          </el-menu-item-group>
+        </el-sub-menu>
+        <el-sub-menu index="projectSettings" class="menu-item">
+          <template #title>
+            <el-icon><set-up /></el-icon>
+            <span>{{ $t('projectLayout.menu.setting') }}</span>
+          </template>
+          <el-menu-item-group>
+            <el-menu-item
+              index="ProjectDetails"
+              :route="{ name: 'ProjectDetails', params: { projectId } }"
+              :class="$route.name == 'ProjectDetails' ? 'menu-selected' : ''"
+            >
+              <span>{{ $t('projectLayout.menu.projectDetails') }}</span>
+            </el-menu-item>
+            <el-menu-item
+              index="Components"
+              :route="{ name: 'Components', params: { projectId } }"
+              :class="$route.name == 'Components' ? 'menu-selected' : ''"
+            >
+              <span>{{ $t('projectLayout.menu.component') }}</span>
+            </el-menu-item>
+            <el-menu-item
+              index="Tags"
+              :route="{ name: 'Tags', params: { projectId } }"
+              :class="$route.name == 'Tags' ? 'menu-selected' : ''"
+            >
+              <span>{{ $t('projectLayout.menu.tag') }}</span>
+            </el-menu-item>
+          </el-menu-item-group>
+        </el-sub-menu>
+        <el-sub-menu index="more" class="-menu-item">
+          <template #title>
+            <el-icon><MoreFilled /></el-icon>
+            <span>{{ $t('projectLayout.menu.more') }}</span>
+          </template>
+          <el-menu-item-group>
+            <el-menu-item
+              index="InvitationList"
+              :route="{
+                name: 'InvitationList',
+                params: { projectId },
+              }"
+              :class="$route.name == 'InvitationList' ? 'menu-selected' : ''"
+            >
+              <span>{{ $t('projectLayout.menu.invitation') }}</span>
+            </el-menu-item>
+          </el-menu-item-group>
+        </el-sub-menu>
+      </el-menu>
+    </el-aside>
+    <el-main class="main-content">
+      <router-view v-if="project.id" v-slot="{ Component, route }">
+        <component :is="Component" :key="route.path" />
+      </router-view>
+    </el-main>
+  </el-container>
+  <IssueFilterEdit
+    v-if="editingFilter"
+    :original-filter="editingFilter"
+    @closed="editingFilter = false"
+    @saved="filterSaved"
+  />
+</template>
 
 <style lang="less" scoped>
 .project-layout-container {

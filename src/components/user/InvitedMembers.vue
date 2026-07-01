@@ -1,71 +1,21 @@
-<template>
-  <div class="edit-tag-container">
-    <el-dialog
-      :title="$t('invitedMemberList.title')"
-      v-model="dialogVisible"
-      :fullscreen="isInMobile"
-      :draggable="true"
-      @close="$emit('close')"
-      width="720px">
-      <el-table
-        v-if="members?.length"
-        :data="members"
-        class="member-list"
-        row-class-name="member-row"
-        :show-header="true">
-        <el-table-column prop="user.nickname" :label="$t('invitedMemberList.header.name')" min-width="80">
-          <template #default="scope">
-            <avatar :name="scope.row.user.nickname" :size="22" :src="scope.row.user.avatarUrl" showName></avatar>
-          </template>
-        </el-table-column>
-
-        <el-table-column prop="role" :label="$t('invitedMemberList.header.role')" min-width="50">
-          <template #default="scope">
-            {{ $t(`projectMemberRoles.${scope.row.role}`) }}
-          </template>
-        </el-table-column>
-        <el-table-column prop="createdTimeFormatted" :label="$t('invitedMemberList.header.joinedTime')" min-width="80">
-        </el-table-column>
-        <el-table-column
-          v-if="!isInMobile"
-          prop="user.createdTimeFormatted"
-          :label="$t('invitedMemberList.header.registeredTime')"
-          min-width="80">
-        </el-table-column>
-      </el-table>
-      <div class="table-footer">
-        <el-pagination
-          :current-page="page"
-          :page-count="totalPages"
-          size="small"
-          hide-on-single-page
-          background
-          layout="prev, pager, next"
-          @current-change="pageChanged">
-        </el-pagination>
-      </div>
-    </el-dialog>
-  </div>
-</template>
-
 <script>
 import { projectApi } from '@/api/project.js'
-import utils from '@/utils/util.js'
 import Avatar from '@/components/common/Avatar.vue'
+import utils from '@/utils/util.js'
 
 export default {
   components: {
-    Avatar
+    Avatar,
   },
   props: {
     projectId: {
       type: String,
-      default: null
+      default: null,
     },
     invitationId: {
       type: String,
-      default: null
-    }
+      default: null,
+    },
   },
   data() {
     return {
@@ -75,7 +25,7 @@ export default {
       page: 1,
       pageSize: 5,
       totalElements: 0,
-      totalPages: 0
+      totalPages: 0,
     }
   },
   created() {},
@@ -95,12 +45,63 @@ export default {
         this.page = res.data.currentPage
       })
     },
-    pageChanged: function (page) {
+    pageChanged(page) {
       this.page = page
       this.loadMembers()
-    }
-  }
+    },
+  },
 }
 </script>
+
+<template>
+  <div class="edit-tag-container">
+    <el-dialog
+      v-model="dialogVisible"
+      :title="$t('invitedMemberList.title')"
+      :fullscreen="isInMobile"
+      :draggable="true"
+      width="720px"
+      @close="$emit('close')"
+    >
+      <el-table
+        v-if="members?.length"
+        :data="members"
+        class="member-list"
+        row-class-name="member-row"
+        :show-header="true"
+      >
+        <el-table-column prop="user.nickname" :label="$t('invitedMemberList.header.name')" min-width="80">
+          <template #default="scope">
+            <Avatar :name="scope.row.user.nickname" :size="22" :src="scope.row.user.avatarUrl" show-name />
+          </template>
+        </el-table-column>
+
+        <el-table-column prop="role" :label="$t('invitedMemberList.header.role')" min-width="50">
+          <template #default="scope">
+            {{ $t(`projectMemberRoles.${scope.row.role}`) }}
+          </template>
+        </el-table-column>
+        <el-table-column prop="createdTimeFormatted" :label="$t('invitedMemberList.header.joinedTime')" min-width="80" />
+        <el-table-column
+          v-if="!isInMobile"
+          prop="user.createdTimeFormatted"
+          :label="$t('invitedMemberList.header.registeredTime')"
+          min-width="80"
+        />
+      </el-table>
+      <div class="table-footer">
+        <el-pagination
+          :current-page="page"
+          :page-count="totalPages"
+          size="small"
+          hide-on-single-page
+          background
+          layout="prev, pager, next"
+          @current-change="pageChanged"
+        />
+      </div>
+    </el-dialog>
+  </div>
+</template>
 
 <style lang="less"></style>

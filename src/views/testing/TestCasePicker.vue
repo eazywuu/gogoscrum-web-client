@@ -1,31 +1,21 @@
-<template>
-  <el-drawer
-    title="选取测试用例"
-    v-model="drawerVisible"
-    class="test-case-picker-drawer"
-    @closed="$emit('casePickerClosed')"
-    size="960">
-    <test-case-list :picker-mode="true" :selectedCaseIds="selectedCaseIds" @caseSelected="handleCaseSelected" />
-  </el-drawer>
-</template>
 <script>
 import TestCaseList from './TestCaseList.vue'
 
 export default {
   name: 'TestPlanEdit',
   components: {
-    TestCaseList
+    TestCaseList,
   },
-  emits: ['casePickerClosed', 'caseSelected'],
   props: {
     selectedCaseIds: {
       type: Array,
-      default: () => []
-    }
+      default: () => [],
+    },
   },
+  emits: ['casePickerClosed', 'caseSelected'],
   data() {
     return {
-      drawerVisible: true
+      drawerVisible: true,
     }
   },
   created() {},
@@ -34,10 +24,22 @@ export default {
     handleCaseSelected(cases) {
       this.$emit('caseSelected', cases)
       this.drawerVisible = false
-    }
-  }
+    },
+  },
 }
 </script>
+
+<template>
+  <el-drawer
+    v-model="drawerVisible"
+    title="选取测试用例"
+    class="test-case-picker-drawer"
+    size="960"
+    @closed="$emit('casePickerClosed')"
+  >
+    <TestCaseList :picker-mode="true" :selected-case-ids="selectedCaseIds" @case-selected="handleCaseSelected" />
+  </el-drawer>
+</template>
 
 <style lang="less" scoped>
 .test-case-picker-drawer {

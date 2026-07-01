@@ -1,12 +1,8 @@
-<template>
-  <div></div>
-</template>
-
 <script setup>
-import { userApi } from '@/api/user'
-import { useRouter } from 'vue-router'
-import store from '@/modules/store'
 import { onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { userApi } from '@/api/user'
+import store from '@/modules/store'
 
 const router = useRouter()
 onMounted(() => {
@@ -21,3 +17,7 @@ onMounted(() => {
   })
 })
 </script>
+
+<template>
+  <div />
+</template>

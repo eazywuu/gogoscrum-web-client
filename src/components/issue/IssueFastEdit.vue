@@ -1,61 +1,34 @@
-<template>
-  <div :class="`issue-fast-editor ${newIssue.type}`">
-    <el-input
-      ref="issueDescribe"
-      type="textarea"
-      v-model="newIssue.name"
-      :placeholder="$t('issueFastEdit.namePlaceholder')"
-      maxlength="500"
-      :autosize="{ minRows: 2 }"
-      resize="none"
-      @keydown.ctrl.enter="createIssue"
-      @keydown.esc="cancelEditing"></el-input>
-    <div class="issue-type">
-      <issue-type-selector v-model="newIssue.type"></issue-type-selector>
-      <el-button
-        class="create-issue-btn"
-        type="primary"
-        size="small"
-        :loading="submitting"
-        :disabled="!(newIssue.name && newIssue.type)"
-        :title="$t('common.msg.shortcutKeys')"
-        @click.stop="createIssue()"
-        >{{ $t('common.create') }}</el-button
-      >
-    </div>
-  </div>
-</template>
-
 <script>
+import { ElMessage } from 'element-plus'
 import { issueApi } from '@/api/issue.js'
 import IssueTypeIcon from '@/components/common/IssueTypeIcon.vue'
 import IssueTypeSelector from '@/components/common/IssueTypeSelector.vue'
 import dicts from '@/locales/zh-cn/dict.json'
-import { ElMessage } from 'element-plus'
+
 export default {
   components: {
     IssueTypeIcon,
-    IssueTypeSelector
+    IssueTypeSelector,
   },
   props: {
     issue: {
       type: Object,
       default: () => {
         return {}
-      }
+      },
     },
     projectId: {
       type: String,
       default: () => {
         return ''
-      }
-    }
+      },
+    },
   },
   data() {
     return {
-      dicts: dicts,
+      dicts,
       newIssue: {},
-      submitting: false
+      submitting: false,
     }
   },
   mounted() {
@@ -74,7 +47,7 @@ export default {
         .then((res) => {
           this.$emit('confirm', res.data)
           ElMessage.success({
-            message: this.$t('issueFastEdit.msg.created')
+            message: this.$t('issueFastEdit.msg.created'),
           })
           this.submitting = false
         })
@@ -93,10 +66,40 @@ export default {
           this.$emit('close')
         }
       }
-    }
-  }
+    },
+  },
 }
 </script>
+
+<template>
+  <div :class="`issue-fast-editor ${newIssue.type}`">
+    <el-input
+      ref="issueDescribe"
+      v-model="newIssue.name"
+      type="textarea"
+      :placeholder="$t('issueFastEdit.namePlaceholder')"
+      maxlength="500"
+      :autosize="{ minRows: 2 }"
+      resize="none"
+      @keydown.ctrl.enter="createIssue"
+      @keydown.esc="cancelEditing"
+    />
+    <div class="issue-type">
+      <IssueTypeSelector v-model="newIssue.type" />
+      <el-button
+        class="create-issue-btn"
+        type="primary"
+        size="small"
+        :loading="submitting"
+        :disabled="!(newIssue.name && newIssue.type)"
+        :title="$t('common.msg.shortcutKeys')"
+        @click.stop="createIssue()"
+      >
+        {{ $t('common.create') }}
+      </el-button>
+    </div>
+  </div>
+</template>
 
 <style lang="less">
 .issue-fast-editor {

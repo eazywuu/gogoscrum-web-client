@@ -1,56 +1,65 @@
-import store from '@/modules/store'
-import { i18n } from '@/modules/i18n.js'
 import dayjs from 'dayjs'
+import { i18n } from '@/modules/i18n.js'
+import store from '@/modules/store'
 import router from '@/router'
 
-const indexInArray = function (objects, objectId) {
-  return objects.findIndex((object) => object.id === objectId)
+function indexInArray(objects, objectId) {
+  return objects.findIndex(object => object.id === objectId)
 }
 
-const toggleFullscreen = function (element) {
+function toggleFullscreen(element) {
   if (
-    document.fullscreenElement ||
-    document.webkitFullscreenElement ||
-    document.mozFullScreenElement ||
-    document.msFullscreenElement
+    document.fullscreenElement
+    || document.webkitFullscreenElement
+    || document.mozFullScreenElement
+    || document.msFullscreenElement
   ) {
     if (document.exitFullscreen) {
       document.exitFullscreen()
-    } else if (document.mozCancelFullScreen) {
+    }
+    else if (document.mozCancelFullScreen) {
       document.mozCancelFullScreen()
-    } else if (document.webkitExitFullscreen) {
+    }
+    else if (document.webkitExitFullscreen) {
       document.webkitExitFullscreen()
-    } else if (document.msExitFullscreen) {
+    }
+    else if (document.msExitFullscreen) {
       document.msExitFullscreen()
     }
-  } else {
+  }
+  else {
     if (element.requestFullscreen) {
       element.requestFullscreen()
-    } else if (element.mozRequestFullScreen) {
+    }
+    else if (element.mozRequestFullScreen) {
       element.mozRequestFullScreen()
-    } else if (element.webkitRequestFullscreen) {
+    }
+    else if (element.webkitRequestFullscreen) {
       element.webkitRequestFullscreen(Element.ALLOW_KEYBOARD_INPUT)
-    } else if (element.msRequestFullscreen) {
+    }
+    else if (element.msRequestFullscreen) {
       element.msRequestFullscreen()
     }
   }
 }
 
-const getLang = () => {
+function getLang() {
   let lang = ''
   if (navigator.languages != undefined) {
     lang = navigator.languages[0]
-  } else {
+  }
+  else {
     lang = navigator.language
   }
   if (lang.startsWith('zh')) {
     return 'cn'
-  } else {
+  }
+  else {
     return 'en'
   }
 }
 
-const changeMetaForI18n = () => {
+function changeMetaForI18n() {
   let descElement = document.querySelector('head meta[name="description"]')
   let keywordsElement = document.querySelector('head meta[name="keywords"]')
   descElement.setAttribute('content', i18n.global.t('meta.description'))
@@ -58,13 +67,14 @@ const changeMetaForI18n = () => {
   document.title = i18n.global.t('meta.title')
 }
 
-const downloadFile = (fileBlob, fileName) => {
+function downloadFile(fileBlob, fileName) {
   const blob = new Blob([fileBlob], {
-    type: 'application/x-download;charset=UTF-8'
+    type: 'application/x-download;charset=UTF-8',
   })
   if (window.navigator.msSaveOrOpenBlob) {
     navigator.msSaveBlob(blob, fileName)
-  } else {
+  }
+  else {
     const href = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.style.display = 'none'
@@ -75,24 +85,24 @@ const downloadFile = (fileBlob, fileName) => {
   }
 }
 
-const isInMobile = () => {
+function isInMobile() {
   return window.screen.width <= 768
 }
 
-const isMac = () => {
-  return navigator.platform.toUpperCase().indexOf('MAC') >= 0
+function isMac() {
+  return navigator.platform.toUpperCase().includes('MAC')
 }
 
-const getCtrlKey = () => {
+function getCtrlKey() {
   return isMac() ? '⌘' : 'Ctrl'
 }
 
-const loadLastViewedBoardId = (currentUserId, projectId) => {
+function loadLastViewedBoardId(currentUserId, projectId) {
   let key = `u-${currentUserId}-p-${projectId}-s`
   return store.get(key)
 }
 
-const getLastViewedOrDefaultSprint = (currentUserId, project) => {
+function getLastViewedOrDefaultSprint(currentUserId, project) {
   let sprint = null
 
   if (project.sprints && project.sprints.length) {
@@ -114,11 +124,11 @@ const getLastViewedOrDefaultSprint = (currentUserId, project) => {
   return sprint
 }
 
-const formatDateTime = (value) => {
+function formatDateTime(value) {
   return dayjs(value).format('YYYY-MM-DD HH:mm:ss')
 }
 
-const formatCreateUpdateTime = (entity) => {
+function formatCreateUpdateTime(entity) {
   if (entity.createdTime) {
     entity.createdTimeFormatted = formatDateTime(entity.createdTime)
   }
@@ -129,7 +139,7 @@ const formatCreateUpdateTime = (entity) => {
   return entity
 }
 
-const formatAndCaclSprintStatus = (sprint) => {
+function formatAndCaclSprintStatus(sprint) {
   if (sprint.startDate) {
     sprint.startDateFormatted = dayjs(sprint.startDate).format('YYYY-MM-DD')
   }
@@ -147,45 +157,49 @@ const formatAndCaclSprintStatus = (sprint) => {
 
     if (endDate < now) {
       sprint.status = 'DONE'
-    } else if (startDate > now) {
+    }
+    else if (startDate > now) {
       sprint.status = 'TO_DO'
-    } else {
+    }
+    else {
       sprint.status = 'IN_PROGRESS'
     }
   }
   return sprint
 }
 
-const isLocalhost = (url) => {
+function isLocalhost(url) {
   const hostname = new URL(url).hostname
   return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]'
 }
 
-const toFullUrl = (path) => {
+function toFullUrl(path) {
   if (path.startsWith('http://') || path.startsWith('https://')) {
     return path
   }
   return `${window.location.origin}${path}`
 }
 
-const afterLogin = (user) => {
+function afterLogin(user) {
   store.set('user', user)
   // store.setx('remember_me', true, 60 * 60 * 24 * 10)
 
   const lastUrl = localStorage.getItem('lastUrl')
 
-  if (lastUrl && lastUrl.indexOf('login') === -1) {
+  if (lastUrl && !lastUrl.includes('login')) {
     localStorage.removeItem('lastUrl')
     router.push({ path: lastUrl })
-  } else {
-    const lastBoard = store.get('lastBoard-' + user.id)
+  }
+  else {
+    const lastBoard = store.get(`lastBoard-${user.id}`)
     if (lastBoard) {
       const { projectId, sprintId } = lastBoard
       router.push({
         name: 'Board',
-        params: { projectId, sprintId }
+        params: { projectId, sprintId },
       })
-    } else {
+    }
+    else {
       router.push({ name: 'MyProjects' })
     }
   }
@@ -196,9 +210,9 @@ const afterLogin = (user) => {
  * @param {*} textarea The textarea element to measure
  * @returns {number} Number of lines in the textarea
  */
-const getTextareaLineCount = (textarea) => {
+function getTextareaLineCount(textarea) {
   const style = window.getComputedStyle(textarea)
-  const lineHeight = parseFloat(style.lineHeight)
+  const lineHeight = Number.parseFloat(style.lineHeight)
 
   // Create a hidden div for measurement
   const div = document.createElement('div')
@@ -206,7 +220,7 @@ const getTextareaLineCount = (textarea) => {
   div.style.visibility = 'hidden'
   div.style.top = '-9999px'
   div.style.left = '-9999px'
-  div.style.width = textarea.clientWidth + 'px'
+  div.style.width = `${textarea.clientWidth}px`
   div.style.fontFamily = style.fontFamily
   div.style.fontSize = style.fontSize
   div.style.lineHeight = style.lineHeight
@@ -247,5 +261,5 @@ export default {
   isLocalhost,
   toFullUrl,
   getTextareaLineCount,
-  afterLogin
+  afterLogin,
 }

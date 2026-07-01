@@ -1,98 +1,15 @@
-<template>
-  <div ref="docDetailsPage" :class="`project-doc-content page ${inFullscreen ? 'fullscreen' : ''}`">
-    <div v-if="!editing" class="filter-row">
-      <div class="left-part">
-        <el-button text type="primary" @click="goBack" icon="ArrowLeft" class="text-icon-btn">
-          {{ $t('docView.header.back') }}
-        </el-button>
-        <el-button
-          text
-          type="primary"
-          :disabled="!project.isDeveloper"
-          @click="editDoc"
-          icon="Edit"
-          class="text-icon-btn">
-          {{ $t('docView.header.edit') }}
-        </el-button>
-      </div>
-      <span v-if="doc.updatedBy" class="desc ml-32px">
-        {{
-          $t('docView.header.lastEdit', {
-            updatedBy: doc.updatedBy.nickname,
-            updatedTime: doc.updatedTimeFormatted
-          })
-        }}
-      </span>
-      <div class="flex items-center right-part">
-        <DocPublicAccessPop :doc="doc">
-          <template #reference>
-            <el-switch
-              v-model="doc.publicAccess"
-              size="small"
-              :active-text="$t('docView.msg.allowPublicAccess')"
-              @change="updatePublicAccess" />
-          </template>
-        </DocPublicAccessPop>
-
-        <!-- <el-popover :content="$t('docView.msg.publicAccessTip')" placement="top">
-          <template #reference>
-            <el-switch
-              v-model="doc.publicAccess"
-              size="small"
-              :active-text="$t('docView.msg.allowPublicAccess')"
-              @change="updatePublicAccess" />
-          </template>
-          
-        </el-popover> -->
-      </div>
-    </div>
-    <div class="main">
-      <div v-if="editing">
-        <el-input
-          ref="docTitleInput"
-          v-model="doc.name"
-          class="title-input"
-          :placeholder="$t('docView.titlePlaceholder')"
-          :maxlength="128" />
-        <tinymce ref="editor" v-model="doc.content" :menubar="false" :height="520" :dark="dark" />
-      </div>
-      <div v-else>
-        <div class="title">
-          <span>{{ doc.name }}</span>
-        </div>
-        <div v-html="doc.content"></div>
-      </div>
-    </div>
-    <div v-if="editing" class="footer">
-      <el-button type="primary" text @click="toggleFullscreen">
-        <template #icon>
-          <span :class="`iconfont ${inFullscreen ? 'icon-full-screen-cancel' : 'icon-full-screen'}`" />
-        </template>
-        {{ inFullscreen ? $t('docView.exitFullScreen') : $t('docView.intoFullScreen') }}</el-button
-      >
-      <div class="flex items-center">
-        <span class="desc mr-6">{{ lastSavedTip }}</span>
-        <el-button v-if="!inFullscreen" @click="goBack">{{ $t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="saving" :disabled="!docModified" @click="saveDoc">{{
-          $t('common.save')
-        }}</el-button>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script>
+import { ElNotification } from 'element-plus'
 import { docApi } from '@/api/doc.js'
 import Tinymce from '@/components/common/Tinymce.vue'
-import { ElNotification } from 'element-plus'
-import utils from '@/utils/util'
 import DocPublicAccessPop from '@/components/doc/DocPublicAccessPop.vue'
+import utils from '@/utils/util'
 
 export default {
   name: 'DocDetails',
   components: {
     Tinymce,
-    DocPublicAccessPop
+    DocPublicAccessPop,
   },
   data() {
     return {
@@ -101,22 +18,33 @@ export default {
       doc: {
         projectId: this.$route.params.projectId,
         name: '',
-        content: ''
+        content: '',
       },
       originDoc: {
         name: '',
-        content: ''
+        content: '',
       },
       saving: false,
       inFullscreen: false,
       lastSavedTip: '',
-      dark: this.$store.get('darkMode') || false
+      dark: this.$store.get('darkMode') || false,
     }
   },
   computed: {
     docModified() {
       return this.originDoc.name != this.doc.name || this.originDoc.content != this.doc.content
-    }
+    },
+  },
+  watch: {
+    '$route.query.type': {
+      handler(type) {
+        const docId = this.$route.params.docId
+        this.editing = docId === 'new' || this.$route.query.type === 'edit'
+        if (docId !== 'new') {
+          this.getDoc(docId)
+        }
+      },
+    },
   },
   created() {
     const docId = this.$route.params.docId
@@ -137,17 +65,6 @@ export default {
         document.addEventListener('mozfullscreenchange', this.quitFullscreen)
         document.addEventListener('MSFullscreenChange', this.quitFullscreen)
         document.addEventListener('webkitfullscreenchange', this.quitFullscreen)
-      }
-    }
-  },
-  watch: {
-    '$route.query.type': {
-      handler(type) {
-        const docId = this.$route.params.docId
-        this.editing = docId === 'new' || this.$route.query.type === 'edit'
-        if (docId !== 'new') {
-          this.getDoc(docId)
-        }
       }
     }
   },
@@ -178,7 +95,7 @@ export default {
       this.$router.push({
         name: 'DocDetails',
         params: { docId: this.doc.id },
-        query: { type: 'edit' }
+        query: { type: 'edit' },
       })
     },
     toggleFullscreen() {
@@ -197,7 +114,7 @@ export default {
         this.$message.success(
           this.doc.publicAccess
             ? this.$t('docView.msg.publicAccessEnabled')
-            : this.$t('docView.msg.publicAccessDisabled')
+            : this.$t('docView.msg.publicAccessDisabled'),
         )
       })
     },
@@ -215,7 +132,7 @@ export default {
             message: this.$t('docView.docSaved'),
             position: 'bottom-left',
             duration: 3000,
-            appendTo: this.$refs.docDetailsPage
+            appendTo: this.$refs.docDetailsPage,
           })
           this.lastSavedTip = this.$t('docView.lastSavedTip', { updatedTime: this.doc.updatedTimeFormatted })
         })
@@ -227,10 +144,100 @@ export default {
     },
     goBack() {
       this.$router.go(-1)
-    }
-  }
+    },
+  },
 }
 </script>
+
+<template>
+  <div ref="docDetailsPage" :class="`project-doc-content page ${inFullscreen ? 'fullscreen' : ''}`">
+    <div v-if="!editing" class="filter-row">
+      <div class="left-part">
+        <el-button text type="primary" icon="ArrowLeft" class="text-icon-btn" @click="goBack">
+          {{ $t('docView.header.back') }}
+        </el-button>
+        <el-button
+          text
+          type="primary"
+          :disabled="!project.isDeveloper"
+          icon="Edit"
+          class="text-icon-btn"
+          @click="editDoc"
+        >
+          {{ $t('docView.header.edit') }}
+        </el-button>
+      </div>
+      <span v-if="doc.updatedBy" class="desc ml-32px">
+        {{
+          $t('docView.header.lastEdit', {
+            updatedBy: doc.updatedBy.nickname,
+            updatedTime: doc.updatedTimeFormatted,
+          })
+        }}
+      </span>
+      <div class="flex items-center right-part">
+        <DocPublicAccessPop :doc="doc">
+          <template #reference>
+            <el-switch
+              v-model="doc.publicAccess"
+              size="small"
+              :active-text="$t('docView.msg.allowPublicAccess')"
+              @change="updatePublicAccess"
+            />
+          </template>
+        </DocPublicAccessPop>
+
+        <!-- <el-popover :content="$t('docView.msg.publicAccessTip')" placement="top">
+          <template #reference>
+            <el-switch
+              v-model="doc.publicAccess"
+              size="small"
+              :active-text="$t('docView.msg.allowPublicAccess')"
+              @change="updatePublicAccess" />
+          </template>
+
+        </el-popover> -->
+      </div>
+    </div>
+    <div class="main">
+      <div v-if="editing">
+        <el-input
+          ref="docTitleInput"
+          v-model="doc.name"
+          class="title-input"
+          :placeholder="$t('docView.titlePlaceholder')"
+          :maxlength="128"
+        />
+        <Tinymce ref="editor" v-model="doc.content" :menubar="false" :height="520" :dark="dark" />
+      </div>
+      <div v-else>
+        <div class="title">
+          <span>{{ doc.name }}</span>
+        </div>
+        <div v-html="doc.content" />
+      </div>
+    </div>
+    <div v-if="editing" class="footer">
+      <el-button type="primary" text @click="toggleFullscreen">
+        <template #icon>
+          <span :class="`iconfont ${inFullscreen ? 'icon-full-screen-cancel' : 'icon-full-screen'}`" />
+        </template>
+        {{ inFullscreen ? $t('docView.exitFullScreen') : $t('docView.intoFullScreen') }}
+      </el-button>
+      <div class="flex items-center">
+        <span class="desc mr-6">{{ lastSavedTip }}</span>
+        <el-button v-if="!inFullscreen" @click="goBack">
+          {{ $t('common.cancel') }}
+        </el-button>
+        <el-button type="primary" :loading="saving" :disabled="!docModified" @click="saveDoc">
+          {{
+            $t('common.save')
+          }}
+        </el-button>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style lang="less" scoped>
 .project-doc-content {

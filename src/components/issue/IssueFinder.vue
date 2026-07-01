@@ -1,48 +1,16 @@
-<template>
-  <div class="issue-finder-container">
-    <el-select
-      filterable
-      remote
-      size="small"
-      class="w-40 mx-2"
-      placeholder=" "
-      value-key="id"
-      ref="issueSelect"
-      :teleported="false"
-      :default-first-option="true"
-      :remote-method="searchIssue"
-      :loading="searching"
-      :no-data-text="$t('common.filter.noMatch')"
-      @change="change"
-      @blur="blur">
-      <el-option v-if="totalElements > pageSize" value="0" class="too-many-match-warning">
-        <el-icon class="mr-3"><WarningFilled /></el-icon>
-        <span>{{ $t('common.filter.tooManyMatches') }}</span>
-      </el-option>
-      <el-option v-for="issue in issues" :key="issue.id" :value="issue">
-        <div class="issue-row">
-          <issue-type-icon :type="issue.type" />
-          <div class="code">{{ issue.code }}</div>
-          <div class="name">{{ issue.name }}</div>
-        </div></el-option
-      >
-    </el-select>
-  </div>
-</template>
-
 <script>
-import IssueTypeIcon from '@/components/common/IssueTypeIcon.vue'
 import { issueApi } from '@/api/issue.js'
+import IssueTypeIcon from '@/components/common/IssueTypeIcon.vue'
 
 export default {
   components: {
-    IssueTypeIcon
+    IssueTypeIcon,
   },
   props: {
     projectId: {
       type: String,
-      default: null
-    }
+      default: null,
+    },
   },
   emits: ['change', 'blur'],
   data() {
@@ -50,7 +18,7 @@ export default {
       pageSize: 50,
       searching: false,
       issues: [],
-      totalElements: 0
+      totalElements: 0,
     }
   },
   mounted() {
@@ -88,10 +56,49 @@ export default {
       this.searching = false
       this.issues = []
       this.totalElements = 0
-    }
-  }
+    },
+  },
 }
 </script>
+
+<template>
+  <div class="issue-finder-container">
+    <el-select
+      ref="issueSelect"
+      filterable
+      remote
+      size="small"
+      class="w-40 mx-2"
+      placeholder=" "
+      value-key="id"
+      :teleported="false"
+      :default-first-option="true"
+      :remote-method="searchIssue"
+      :loading="searching"
+      :no-data-text="$t('common.filter.noMatch')"
+      @change="change"
+      @blur="blur"
+    >
+      <el-option v-if="totalElements > pageSize" value="0" class="too-many-match-warning">
+        <el-icon class="mr-3">
+          <WarningFilled />
+        </el-icon>
+        <span>{{ $t('common.filter.tooManyMatches') }}</span>
+      </el-option>
+      <el-option v-for="issue in issues" :key="issue.id" :value="issue">
+        <div class="issue-row">
+          <IssueTypeIcon :type="issue.type" />
+          <div class="code">
+            {{ issue.code }}
+          </div>
+          <div class="name">
+            {{ issue.name }}
+          </div>
+        </div>
+      </el-option>
+    </el-select>
+  </div>
+</template>
 
 <style lang="less" scoped>
 .issue-finder-container {
@@ -125,6 +132,7 @@ export default {
   }
 }
 </style>
+
 <style lang="less">
 .el-select-dropdown__wrap {
   max-height: 70vh;

@@ -1,67 +1,14 @@
-<template>
-  <div class="page login-page">
-    <div class="login-panel">
-      <div class="title">
-        <router-link :to="{ name: 'Homepage' }">
-          <div class="logo-container">
-            <img src="../assets/images/logo-black.png" class="logo" />
-          </div>
-        </router-link>
-        <span>{{ $t('signin.title') }}</span>
-      </div>
-      <div class="alert-container">
-        <el-alert v-if="msg" :closable="false" :title="msg" type="error" center show-icon />
-      </div>
-      <el-form
-        class="login-form"
-        ref="loginForm"
-        :model="loginForm"
-        :rules="rules"
-        size="large"
-        @keyup.enter.native="submitForm()">
-        <el-form-item prop="username">
-          <el-input v-model="loginForm.username" :placeholder="$t('signin.username')" clearable></el-input>
-        </el-form-item>
-        <el-form-item prop="password">
-          <el-input
-            v-model="loginForm.password"
-            type="password"
-            :placeholder="$t('signin.password')"
-            show-password
-            clearable></el-input>
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" class="btn-login" :loading="submitting" @click="submitForm()">{{
-            $t('signin.btn')
-          }}</el-button>
-        </el-form-item>
-        <el-form-item>
-          <div class="flex justify-between w-full small-text">
-            <el-checkbox v-model="loginForm.rememberMe" class="remember-me" @change="handleRememberMeChange">{{
-              $t('signin.rememberme')
-            }}</el-checkbox>
-            <div class="register">
-              <router-link :to="{ name: 'Register' }">{{ $t('signin.signup') }}</router-link>
-            </div>
-          </div>
-        </el-form-item>
-      </el-form>
-      <OauthLogins />
-    </div>
-  </div>
-</template>
-
 <script>
 import qs from 'qs'
-import utils from '@/utils/util.js'
 import { userApi } from '@/api/user'
-import store from '@/modules/store.js'
 import OauthLogins from '@/components/user/OauthLogins.vue'
+import store from '@/modules/store.js'
+import utils from '@/utils/util.js'
 
 export default {
   name: 'Login',
   components: {
-    OauthLogins
+    OauthLogins,
   },
   data() {
     return {
@@ -69,25 +16,25 @@ export default {
       loginForm: {
         username: '',
         password: '',
-        rememberMe: this.$store.get('loginPageRememberMeFlag') || false
+        rememberMe: this.$store.get('loginPageRememberMeFlag') || false,
       },
       rules: {
         username: [
           {
             required: true,
             message: this.$t('signin.msg.missingUsername'),
-            tigger: 'blur'
-          }
+            tigger: 'blur',
+          },
         ],
         password: [
           {
             required: true,
             message: this.$t('signin.msg.missingPassword'),
-            tigger: 'blur'
-          }
-        ]
+            tigger: 'blur',
+          },
+        ],
       },
-      submitting: false
+      submitting: false,
     }
   },
   created() {},
@@ -98,27 +45,29 @@ export default {
       this.$store.set('loginPageRememberMeFlag', this.loginForm.rememberMe)
     },
     submitForm() {
-      this.$refs['loginForm'].validate((valid) => {
+      this.$refs.loginForm.validate((valid) => {
         if (valid) {
           this.submitting = true
           if (this.loginForm.rememberMe == true) {
             store.setx('remember_me', true, 60 * 60 * 24 * 10)
-          } else {
+          }
+          else {
             store.remove('remember_me')
           }
           userApi
             .login(qs.stringify({ ...this.loginForm }), {
               headers: {
-                accept: 'application/json',
+                'accept': 'application/json',
                 'accept-language': 'UTF-8',
-                'content-type': 'application/x-www-form-urlencoded'
-              }
+                'content-type': 'application/x-www-form-urlencoded',
+              },
             })
             .then((res) => {
               if (res.data.status === '401.1') {
                 this.msg = this.$t('signin.msg.badCrendential')
                 this.submitting = false
-              } else {
+              }
+              else {
                 utils.afterLogin(res.data.user)
               }
             })
@@ -128,14 +77,76 @@ export default {
             .finally(() => {
               this.submitting = false
             })
-        } else {
+        }
+        else {
           return false
         }
       })
-    }
-  }
+    },
+  },
 }
 </script>
+
+<template>
+  <div class="page login-page">
+    <div class="login-panel">
+      <div class="title">
+        <router-link :to="{ name: 'Homepage' }">
+          <div class="logo-container">
+            <img src="../assets/images/logo-black.png" class="logo">
+          </div>
+        </router-link>
+        <span>{{ $t('signin.title') }}</span>
+      </div>
+      <div class="alert-container">
+        <el-alert v-if="msg" :closable="false" :title="msg" type="error" center show-icon />
+      </div>
+      <el-form
+        ref="loginForm"
+        class="login-form"
+        :model="loginForm"
+        :rules="rules"
+        size="large"
+        @keyup.enter.native="submitForm()"
+      >
+        <el-form-item prop="username">
+          <el-input v-model="loginForm.username" :placeholder="$t('signin.username')" clearable />
+        </el-form-item>
+        <el-form-item prop="password">
+          <el-input
+            v-model="loginForm.password"
+            type="password"
+            :placeholder="$t('signin.password')"
+            show-password
+            clearable
+          />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" class="btn-login" :loading="submitting" @click="submitForm()">
+            {{
+              $t('signin.btn')
+            }}
+          </el-button>
+        </el-form-item>
+        <el-form-item>
+          <div class="flex justify-between w-full small-text">
+            <el-checkbox v-model="loginForm.rememberMe" class="remember-me" @change="handleRememberMeChange">
+              {{
+                $t('signin.rememberme')
+              }}
+            </el-checkbox>
+            <div class="register">
+              <router-link :to="{ name: 'Register' }">
+                {{ $t('signin.signup') }}
+              </router-link>
+            </div>
+          </div>
+        </el-form-item>
+      </el-form>
+      <OauthLogins />
+    </div>
+  </div>
+</template>
 
 <style lang="less">
 .login-page {

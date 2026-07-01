@@ -1,8 +1,8 @@
 import axios from 'axios'
-import store from '@/modules/store.js'
+import { ElMessage } from 'element-plus'
 import { i18n } from '@/modules/i18n.js'
 
-import { ElMessage } from 'element-plus'
+import store from '@/modules/store.js'
 
 // Request interceptor
 axios.interceptors.request.use(
@@ -16,7 +16,7 @@ axios.interceptors.request.use(
   },
   (err) => {
     Promise.reject(err)
-  }
+  },
 )
 
 // Response interceptor
@@ -47,7 +47,8 @@ axios.interceptors.response.use(
 
     if (err?.response?.data && err?.response?.data?.code == 'alreadyInProject') {
       msgType = 'warning'
-    } else {
+    }
+    else {
       msgType = 'error'
     }
 
@@ -55,35 +56,38 @@ axios.interceptors.response.use(
 
     if (err.code === 'ERR_NETWORK') {
       msg = i18n.global.t('errorMessages.networkError')
-    } else if (!err.response) {
+    }
+    else if (!err.response) {
       msg = i18n.global.t('errorMessages.defaultErrorMessage')
-    } else {
+    }
+    else {
       msg = errorMsg(err.response)
     }
 
     ElMessage({
       message: msg,
       type: msgType,
-      grouping: true
+      grouping: true,
     })
 
     if (err.response?.status === 401) {
       const lastUrl = window.location.pathname + window.location.search
       localStorage.setItem('lastUrl', lastUrl)
-      console.warn('401 returned by request to ' + lastUrl)
+      console.warn(`401 returned by request to ${lastUrl}`)
 
       setTimeout(() => {
         window.location.href = '/login'
       }, 1000)
 
       return Promise.reject(err.response)
-    } else {
+    }
+    else {
       return Promise.reject(err.response || err)
     }
-  }
+  },
 )
 
 // Exporting axios methods
 const del = axios.delete
 const { get, post, put } = axios
-export { get, post, put, del }
+export { del, get, post, put }

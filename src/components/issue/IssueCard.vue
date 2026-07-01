@@ -1,184 +1,32 @@
-<template>
-  <div class="issue-card-outter-container" :class="{ mini: issue?.miniMode }" @mouseenter="checkPermission">
-    <el-dropdown
-      v-if="editable"
-      size="default"
-      trigger="click"
-      placement="bottom-start"
-      popper-class="issue-card-pop-menu"
-      @command="handleCommand"
-      class="more-actions-icon">
-      <el-icon class="more-icon"><MoreFilled /></el-icon>
-      <template #dropdown>
-        <el-dropdown-menu>
-          <el-dropdown-item icon="DocumentCopy" command="clone">{{ $t('common.copy') }}</el-dropdown-item>
-          <el-dropdown-item icon="Delete" command="delete">{{ $t('common.delete') }}</el-dropdown-item>
-          <el-dropdown-item :icon="issue.miniMode ? 'FolderOpened' : 'Folder'" @click.native="toggleMiniMode">{{
-            issue.miniMode ? $t('common.expand') : $t('common.collapse')
-          }}</el-dropdown-item>
-          <el-dropdown-item divided>
-            <el-dropdown placement="right-start">
-              <span class="submenu-row">
-                <div class="flex">
-                  <el-icon><User /></el-icon>{{ $t('issueCard.assignee') }}
-                </div>
-                <el-icon class="suffix-icon"><CaretRight /></el-icon>
-              </span>
-              <template #dropdown>
-                <el-dropdown-menu class="assignee-candidates">
-                  <div v-show="issue.owner">
-                    <el-dropdown-item icon="Close" @click.native="unassign">
-                      <span class="assgin-to-me">{{ $t('issueCard.unassign') }}</span>
-                    </el-dropdown-item>
-                  </div>
-                  <div v-show="!issue.owner">
-                    <el-dropdown-item icon="Check" @click.native="assignIssueToUser(currentUser)">
-                      <span class="assgin-to-me">{{ $t('issueCard.assignToMe') }}</span>
-                    </el-dropdown-item>
-                  </div>
-                  <el-dropdown-item
-                    v-for="(member, index) in projectMembers"
-                    :divided="index === 0"
-                    :key="member.id"
-                    :disabled="issue.owner && member.user.id == issue.owner.id"
-                    @click.native="assignIssueToUser(member.user)">
-                    <avatar :name="member.user.nickname" :size="20" showName :src="member.user.avatarUrl"></avatar>
-                  </el-dropdown-item>
-                </el-dropdown-menu>
-              </template>
-            </el-dropdown>
-          </el-dropdown-item>
-          <el-dropdown-item>
-            <el-dropdown placement="right-start">
-              <span class="submenu-row">
-                <div class="flex">
-                  <el-icon class="right-icon"><Right /></el-icon>{{ $t('issueCard.move') }}
-                </div>
-                <el-icon class="suffix-icon"><CaretRight /></el-icon>
-              </span>
-              <template #dropdown>
-                <el-dropdown-menu class="sprint-candidates">
-                  <el-dropdown-item
-                    v-for="targetSprint in project.sprints"
-                    :key="targetSprint.id"
-                    :disabled="issue.sprint && targetSprint.id == issue.sprint.id"
-                    @click.native="moveIssue(targetSprint)">
-                    {{ targetSprint.name }}
-                  </el-dropdown-item>
-                </el-dropdown-menu>
-              </template>
-            </el-dropdown>
-          </el-dropdown-item>
-        </el-dropdown-menu>
-      </template>
-    </el-dropdown>
-    <el-card :class="`issue-card ${issue.type}`">
-      <div class="issue-card-body" @click="editIssue">
-        <div class="issue-name">
-          <span :title="issue.miniMode ? issue.name : ''">{{ issue.name }}</span>
-        </div>
-        <div v-if="issue.tags && issue.tags.length" class="issue-tags">
-          <el-tag
-            v-for="tag in issue.tags"
-            :key="tag.id"
-            :color="tag.color || '#999999'"
-            effect="dark"
-            size="small"
-            class="issue-tag no-border"
-            >{{ tag.name }}</el-tag
-          >
-        </div>
-        <div
-          v-if="issue.dueTime"
-          :class="`due-time ${issue.dueTimePast ? 'past' : ''} ${issue.dueTimeAlmost ? 'almost' : ''} `"
-          :title="`${
-            issue.dueTimePast
-              ? $t('issueCard.dueTimePast')
-              : issue.dueTimeAlmost
-                ? $t('issueCard.dueTimeAlmost')
-                : $t('issueCard.dueTime')
-          }`">
-          <el-icon class="icon"><Calendar /></el-icon>
-          <span class="time">{{ issue.dueTimeFormatted || issue.dueTime }}</span>
-        </div>
-        <div class="avatar-type-point-priority">
-          <div class="issue-type">
-            <issue-type-icon :type="issue.type" />
-          </div>
-          <div class="issue-code">
-            <span>
-              {{ issue.code }}
-            </span>
-          </div>
-          <div class="issue-priority">
-            <priority-icon :priority="issue.priority" />
-          </div>
-          <div class="issue-icon">
-            <template v-if="issue.linksCount || issue.linkedCount">
-              <el-icon
-                class="comment-icon"
-                :title="
-                  $t('issueCard.links', {
-                    count: issue.linksCount + issue.linkedCount
-                  })
-                ">
-                <Connection />
-              </el-icon>
-            </template>
-          </div>
-          <div class="issue-icon">
-            <template v-if="issue.filesCount">
-              <el-icon class="comment-icon" :title="$t('issueCard.files', { count: issue.filesCount })">
-                <Paperclip />
-              </el-icon>
-            </template>
-          </div>
-          <div class="issue-icon">
-            <template v-if="issue.commentsCount">
-              <el-icon class="comment-icon" :title="$t('issueCard.comments', { count: issue.commentsCount })">
-                <ChatLineRound />
-              </el-icon>
-            </template>
-          </div>
-          <div class="issue-point">
-            <div
-              v-if="issue.storyPoints != null"
-              :title="$t('issueCard.points', { count: issue.storyPoints })"
-              class="story-point-tag">
-              {{ issue.storyPoints }}
-            </div>
-          </div>
-          <div class="issue-avatar issue-icon">
-            <avatar
-              v-if="issue.owner"
-              :name="issue.owner.nickname"
-              :size="22"
-              :src="issue.owner.avatarUrl"
-              showTooltip></avatar>
-          </div>
-        </div>
-      </div>
-    </el-card>
-    <issue-edit
-      v-if="issueDialogVisible"
-      :editIssueId="issue.id"
-      :projectId="project.id"
-      @issueFormClosed="issueFormClosed"
-      @onIssueUpdated="issueUpdated"
-      @onIssueDeleted="issueDeleted"
-      @onIssueLinked="issueLinked"
-      @onIssueUnlinked="issueUnlinked" />
-  </div>
-</template>
 <script>
-import Avatar from '@/components/common/Avatar.vue'
-import IssueEdit from '@/components/issue/IssueEdit.vue'
-import { issueApi } from '@/api/issue.js'
-import PriorityIcon from '@/components/common/PriorityIcon.vue'
-import IssueTypeIcon from '@/components/common/IssueTypeIcon.vue'
 import { ElMessageBox } from 'element-plus'
+import { issueApi } from '@/api/issue.js'
+import Avatar from '@/components/common/Avatar.vue'
+import IssueTypeIcon from '@/components/common/IssueTypeIcon.vue'
+import PriorityIcon from '@/components/common/PriorityIcon.vue'
+import IssueEdit from '@/components/issue/IssueEdit.vue'
 
 export default {
+  components: {
+    Avatar,
+    IssueEdit,
+    PriorityIcon,
+    IssueTypeIcon,
+  },
+  props: {
+    issueDetails: {
+      type: Object,
+      default: () => {
+        return {}
+      },
+    },
+    project: {
+      type: Object,
+      default: () => {
+        return {}
+      },
+    },
+  },
   data() {
     return {
       currentUser: this.$store.get('user'),
@@ -189,28 +37,22 @@ export default {
       priorityTile: '',
       issueType: '',
       issueDialogVisible: false,
-      editable: false
+      editable: false,
     }
   },
-  components: {
-    Avatar,
-    IssueEdit,
-    PriorityIcon,
-    IssueTypeIcon
-  },
-  props: {
+  watch: {
     issueDetails: {
-      type: Object,
-      default: () => {
-        return {}
-      }
+      handler(newValue) {
+        this.issue = JSON.parse(JSON.stringify(newValue))
+      },
+      deep: true,
     },
     project: {
-      type: Object,
-      default: () => {
-        return {}
-      }
-    }
+      handler(newValue, oldValue) {
+        this.initProjectUsers()
+      },
+      deep: true,
+    },
   },
   mounted() {
     this.issue = JSON.parse(JSON.stringify(this.issueDetails))
@@ -220,27 +62,13 @@ export default {
       this.project.projectMembers = newProjectMembers
     })
   },
-  watch: {
-    issueDetails: {
-      handler: function (newValue) {
-        this.issue = JSON.parse(JSON.stringify(newValue))
-      },
-      deep: true
-    },
-    project: {
-      handler: function (newValue, oldValue) {
-        this.initProjectUsers()
-      },
-      deep: true
-    }
-  },
   methods: {
     initProjectUsers() {
       this.projectMembers = this.project.projectMembers
     },
     checkPermission() {
       this.editable = false
-      let projectMember = this.project.projectMembers.find((member) => member.user.id == this.currentUser.id)
+      let projectMember = this.project.projectMembers.find(member => member.user.id == this.currentUser.id)
       if (projectMember.role == 'OWNER' || projectMember.role == 'DEVELOPER') {
         this.editable = true
       }
@@ -254,7 +82,8 @@ export default {
     handleCommand(command) {
       if (command === 'delete') {
         this.deleteIssue()
-      } else if (command === 'clone') {
+      }
+      else if (command === 'clone') {
         this.cloneIssue()
       }
     },
@@ -272,8 +101,8 @@ export default {
         {
           type: 'warning',
           dangerouslyUseHTMLString: true,
-          draggable: true
-        }
+          draggable: true,
+        },
       )
         .then(() => {
           issueApi.delete(this.issue.id).then(() => {
@@ -323,10 +152,202 @@ export default {
     },
     issueUnlinked(sourceIssue, unlinkIssue) {
       this.$emit('issueUnlinked', sourceIssue, unlinkIssue)
-    }
-  }
+    },
+  },
 }
 </script>
+
+<template>
+  <div class="issue-card-outter-container" :class="{ mini: issue?.miniMode }" @mouseenter="checkPermission">
+    <el-dropdown
+      v-if="editable"
+      size="default"
+      trigger="click"
+      placement="bottom-start"
+      popper-class="issue-card-pop-menu"
+      class="more-actions-icon"
+      @command="handleCommand"
+    >
+      <el-icon class="more-icon">
+        <MoreFilled />
+      </el-icon>
+      <template #dropdown>
+        <el-dropdown-menu>
+          <el-dropdown-item icon="DocumentCopy" command="clone">
+            {{ $t('common.copy') }}
+          </el-dropdown-item>
+          <el-dropdown-item icon="Delete" command="delete">
+            {{ $t('common.delete') }}
+          </el-dropdown-item>
+          <el-dropdown-item :icon="issue.miniMode ? 'FolderOpened' : 'Folder'" @click.native="toggleMiniMode">
+            {{
+              issue.miniMode ? $t('common.expand') : $t('common.collapse')
+            }}
+          </el-dropdown-item>
+          <el-dropdown-item divided>
+            <el-dropdown placement="right-start">
+              <span class="submenu-row">
+                <div class="flex">
+                  <el-icon><User /></el-icon>{{ $t('issueCard.assignee') }}
+                </div>
+                <el-icon class="suffix-icon"><CaretRight /></el-icon>
+              </span>
+              <template #dropdown>
+                <el-dropdown-menu class="assignee-candidates">
+                  <div v-show="issue.owner">
+                    <el-dropdown-item icon="Close" @click.native="unassign">
+                      <span class="assgin-to-me">{{ $t('issueCard.unassign') }}</span>
+                    </el-dropdown-item>
+                  </div>
+                  <div v-show="!issue.owner">
+                    <el-dropdown-item icon="Check" @click.native="assignIssueToUser(currentUser)">
+                      <span class="assgin-to-me">{{ $t('issueCard.assignToMe') }}</span>
+                    </el-dropdown-item>
+                  </div>
+                  <el-dropdown-item
+                    v-for="(member, index) in projectMembers"
+                    :key="member.id"
+                    :divided="index === 0"
+                    :disabled="issue.owner && member.user.id == issue.owner.id"
+                    @click.native="assignIssueToUser(member.user)"
+                  >
+                    <Avatar :name="member.user.nickname" :size="20" show-name :src="member.user.avatarUrl" />
+                  </el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+          </el-dropdown-item>
+          <el-dropdown-item>
+            <el-dropdown placement="right-start">
+              <span class="submenu-row">
+                <div class="flex">
+                  <el-icon class="right-icon"><Right /></el-icon>{{ $t('issueCard.move') }}
+                </div>
+                <el-icon class="suffix-icon"><CaretRight /></el-icon>
+              </span>
+              <template #dropdown>
+                <el-dropdown-menu class="sprint-candidates">
+                  <el-dropdown-item
+                    v-for="targetSprint in project.sprints"
+                    :key="targetSprint.id"
+                    :disabled="issue.sprint && targetSprint.id == issue.sprint.id"
+                    @click.native="moveIssue(targetSprint)"
+                  >
+                    {{ targetSprint.name }}
+                  </el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+          </el-dropdown-item>
+        </el-dropdown-menu>
+      </template>
+    </el-dropdown>
+    <el-card :class="`issue-card ${issue.type}`">
+      <div class="issue-card-body" @click="editIssue">
+        <div class="issue-name">
+          <span :title="issue.miniMode ? issue.name : ''">{{ issue.name }}</span>
+        </div>
+        <div v-if="issue.tags && issue.tags.length" class="issue-tags">
+          <el-tag
+            v-for="tag in issue.tags"
+            :key="tag.id"
+            :color="tag.color || '#999999'"
+            effect="dark"
+            size="small"
+            class="issue-tag no-border"
+          >
+            {{ tag.name }}
+          </el-tag>
+        </div>
+        <div
+          v-if="issue.dueTime"
+          :class="`due-time ${issue.dueTimePast ? 'past' : ''} ${issue.dueTimeAlmost ? 'almost' : ''} `"
+          :title="`${
+            issue.dueTimePast
+              ? $t('issueCard.dueTimePast')
+              : issue.dueTimeAlmost
+                ? $t('issueCard.dueTimeAlmost')
+                : $t('issueCard.dueTime')
+          }`"
+        >
+          <el-icon class="icon">
+            <Calendar />
+          </el-icon>
+          <span class="time">{{ issue.dueTimeFormatted || issue.dueTime }}</span>
+        </div>
+        <div class="avatar-type-point-priority">
+          <div class="issue-type">
+            <IssueTypeIcon :type="issue.type" />
+          </div>
+          <div class="issue-code">
+            <span>
+              {{ issue.code }}
+            </span>
+          </div>
+          <div class="issue-priority">
+            <PriorityIcon :priority="issue.priority" />
+          </div>
+          <div class="issue-icon">
+            <template v-if="issue.linksCount || issue.linkedCount">
+              <el-icon
+                class="comment-icon"
+                :title="
+                  $t('issueCard.links', {
+                    count: issue.linksCount + issue.linkedCount,
+                  })
+                "
+              >
+                <Connection />
+              </el-icon>
+            </template>
+          </div>
+          <div class="issue-icon">
+            <template v-if="issue.filesCount">
+              <el-icon class="comment-icon" :title="$t('issueCard.files', { count: issue.filesCount })">
+                <Paperclip />
+              </el-icon>
+            </template>
+          </div>
+          <div class="issue-icon">
+            <template v-if="issue.commentsCount">
+              <el-icon class="comment-icon" :title="$t('issueCard.comments', { count: issue.commentsCount })">
+                <ChatLineRound />
+              </el-icon>
+            </template>
+          </div>
+          <div class="issue-point">
+            <div
+              v-if="issue.storyPoints != null"
+              :title="$t('issueCard.points', { count: issue.storyPoints })"
+              class="story-point-tag"
+            >
+              {{ issue.storyPoints }}
+            </div>
+          </div>
+          <div class="issue-avatar issue-icon">
+            <Avatar
+              v-if="issue.owner"
+              :name="issue.owner.nickname"
+              :size="22"
+              :src="issue.owner.avatarUrl"
+              show-tooltip
+            />
+          </div>
+        </div>
+      </div>
+    </el-card>
+    <IssueEdit
+      v-if="issueDialogVisible"
+      :edit-issue-id="issue.id"
+      :project-id="project.id"
+      @issue-form-closed="issueFormClosed"
+      @on-issue-updated="issueUpdated"
+      @on-issue-deleted="issueDeleted"
+      @on-issue-linked="issueLinked"
+      @on-issue-unlinked="issueUnlinked"
+    />
+  </div>
+</template>
 
 <style lang="less" scoped>
 .assgin-to-me {
@@ -480,6 +501,7 @@ export default {
   }
 }
 </style>
+
 <style lang="less">
 .issue-card-outter-container {
   &.mini {

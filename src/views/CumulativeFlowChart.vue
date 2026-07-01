@@ -1,48 +1,14 @@
-<template>
-  <div class="cumulative-chart-page page">
-    <div class="header">
-      <el-radio-group v-model="chartType" @change="chartTypeChanged">
-        <el-radio value="ISSUE">{{ $t('burndown.chartByIssue') }}</el-radio>
-        <el-radio value="POINT">{{ $t('burndown.chartByPoint') }}</el-radio>
-      </el-radio-group>
-      <el-select
-        v-model="sprintId"
-        :placeholder="$t('burndown.placeholder')"
-        class="sprint-select"
-        @change="sprintChanged">
-        <el-option v-for="sprint in sprints" :key="sprint.id" :label="sprint.name" :value="sprint.id"> </el-option>
-      </el-select>
-    </div>
-    <div class="main">
-      <div class="chart-title">{{ $t('cumulativeFlowChart.title') }}</div>
-      <e-charts v-if="option" class="chart-body" :option="option" />
-      <el-popover
-        :placement="isInMobile ? 'bottom-start' : 'right-end'"
-        :title="$t('cumulativeFlowChart.title')"
-        :width="isInMobile ? 300 : 400"
-        trigger="hover"
-        :content="$t('cumulativeFlowChart.cumulativeExplained')">
-        <template #reference>
-          <el-button slot="reference" size="small" icon="QuestionFilled">
-            {{ $t('cumulativeFlowChart.whatIsCumulative') }}
-          </el-button>
-        </template>
-      </el-popover>
-    </div>
-  </div>
-</template>
-
 <script>
-import ECharts from 'vue-echarts'
 import dayjs from 'dayjs'
-import 'echarts'
+import ECharts from 'vue-echarts'
 import { projectApi } from '@/api/project.js'
 import { sprintApi } from '@/api/sprint.js'
 import utils from '@/utils/util.js'
+import 'echarts'
 
 export default {
   components: {
-    ECharts
+    ECharts,
   },
   data() {
     return {
@@ -59,39 +25,39 @@ export default {
       option: {
         tooltip: {
           trigger: 'axis',
-          order: 'seriesDesc'
+          order: 'seriesDesc',
         },
         legend: {
           top: 10,
           data: [],
           textStyle: {
-            color: this.$store.get('darkMode') ? '#ccc' : '#333'
-          }
+            color: this.$store.get('darkMode') ? '#ccc' : '#333',
+          },
         },
         toolbox: {
           feature: {
-            saveAsImage: {}
-          }
+            saveAsImage: {},
+          },
         },
         grid: {
           left: '3%',
           right: '4%',
           bottom: '3%',
-          containLabel: true
+          containLabel: true,
         },
         xAxis: {
           type: 'category',
           boundaryGap: false,
           axisLabel: {
-            rotate: 0
+            rotate: 0,
           },
-          data: []
+          data: [],
         },
         yAxis: {
-          type: 'value'
+          type: 'value',
         },
-        series: []
-      }
+        series: [],
+      },
     }
   },
   mounted() {
@@ -106,14 +72,16 @@ export default {
 
         this.generateIssueGroupLables()
 
-        this.sprints = res.data.sprints.filter((sprint) => !sprint.backlog)
-        const sprint = this.sprints.find((sprint) => sprint.id == this.sprintId)
+        this.sprints = res.data.sprints.filter(sprint => !sprint.backlog)
+        const sprint = this.sprints.find(sprint => sprint.id == this.sprintId)
 
         if (sprint?.id) {
           this.sprintId = sprint.id
-        } else if (this.sprints.length > 0) {
+        }
+        else if (this.sprints.length > 0) {
           this.sprintId = this.sprints[0]?.id
-        } else {
+        }
+        else {
           this.sprintId = null
           console.warn('The project has no sprint')
         }
@@ -151,9 +119,10 @@ export default {
             this.linesData[groupId] = { isseCounts: [], totalStoryPoints: [] }
             this.sprintDateLabels.forEach((dateLabel) => {
               if (dailyCounts[dateLabel]) {
-                this.linesData[groupId].isseCounts.push(dailyCounts[dateLabel]['issueCount'])
-                this.linesData[groupId].totalStoryPoints.push(dailyCounts[dateLabel]['totalStoryPoints'])
-              } else {
+                this.linesData[groupId].isseCounts.push(dailyCounts[dateLabel].issueCount)
+                this.linesData[groupId].totalStoryPoints.push(dailyCounts[dateLabel].totalStoryPoints)
+              }
+              else {
                 this.linesData[groupId].isseCounts.push(null)
                 this.linesData[groupId].totalStoryPoints.push(null)
               }
@@ -176,7 +145,7 @@ export default {
             type: 'line',
             stack: 'Total',
             areaStyle: {},
-            data: []
+            data: [],
           }
         })
       }
@@ -211,15 +180,57 @@ export default {
     },
     chartTypeChanged() {
       Object.keys(this.linesData).forEach((groupId) => {
-        this.series[groupId].data =
-          this.chartType === 'ISSUE' ? this.linesData[groupId].isseCounts : this.linesData[groupId].totalStoryPoints
+        this.series[groupId].data
+          = this.chartType === 'ISSUE' ? this.linesData[groupId].isseCounts : this.linesData[groupId].totalStoryPoints
       })
       this.option.series = Object.values(this.series).reverse()
       this.option.legend.data = this.issueGroupLabels
-    }
-  }
+    },
+  },
 }
 </script>
+
+<template>
+  <div class="cumulative-chart-page page">
+    <div class="header">
+      <el-radio-group v-model="chartType" @change="chartTypeChanged">
+        <el-radio value="ISSUE">
+          {{ $t('burndown.chartByIssue') }}
+        </el-radio>
+        <el-radio value="POINT">
+          {{ $t('burndown.chartByPoint') }}
+        </el-radio>
+      </el-radio-group>
+      <el-select
+        v-model="sprintId"
+        :placeholder="$t('burndown.placeholder')"
+        class="sprint-select"
+        @change="sprintChanged"
+      >
+        <el-option v-for="sprint in sprints" :key="sprint.id" :label="sprint.name" :value="sprint.id" />
+      </el-select>
+    </div>
+    <div class="main">
+      <div class="chart-title">
+        {{ $t('cumulativeFlowChart.title') }}
+      </div>
+      <ECharts v-if="option" class="chart-body" :option="option" />
+      <el-popover
+        :placement="isInMobile ? 'bottom-start' : 'right-end'"
+        :title="$t('cumulativeFlowChart.title')"
+        :width="isInMobile ? 300 : 400"
+        trigger="hover"
+        :content="$t('cumulativeFlowChart.cumulativeExplained')"
+      >
+        <template #reference>
+          <el-button slot="reference" size="small" icon="QuestionFilled">
+            {{ $t('cumulativeFlowChart.whatIsCumulative') }}
+          </el-button>
+        </template>
+      </el-popover>
+    </div>
+  </div>
+</template>
 
 <style lang="less" scoped>
 .cumulative-chart-page {

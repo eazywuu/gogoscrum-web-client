@@ -1,102 +1,15 @@
-<template>
-  <div class="user-info">
-    <el-dialog
-      :title="$t('userInfo.title')"
-      v-model="dialogVisible"
-      width="580px"
-      :fullscreen="isInMobile"
-      :draggable="true"
-      @close="$emit('userInfoClosed')">
-      <div class="user-info-container">
-        <el-tabs :tab-position="isInMobile ? 'top' : 'left'">
-          <el-tab-pane :label="$t('userInfo.profile.title')">
-            <el-form ref="userInfoForm" :model="userInfo" label-width="120px" :rules="rules">
-              <el-form-item :label="$t('userInfo.profile.username')" prop="username">
-                <el-input v-model="userInfo.username" :disabled="true"></el-input>
-              </el-form-item>
-              <el-form-item :label="$t('userInfo.profile.nickname')" prop="nickname">
-                <el-input v-model="userInfo.nickname"></el-input>
-              </el-form-item>
-              <el-form-item :label="$t('userInfo.profile.avatar')">
-                <div class="avatar-row">
-                  <div class="avatar-wrapper">
-                    <avatar v-if="oldNickname" :name="oldNickname" :src="userInfo.avatar?.url" :size="36"></avatar>
-                    <el-icon
-                      v-if="userInfo.avatar"
-                      class="img-action-icon delete-img-icon"
-                      :title="$t('common.delete')"
-                      @click="deleteAvatar">
-                      <Delete />
-                    </el-icon>
-                  </div>
-                  <el-upload
-                    :action="uploadParams.uploadActionUrl"
-                    :before-upload="initUploadParams"
-                    :data="uploadParams"
-                    :on-success="avaterUploaded"
-                    :show-file-list="false"
-                    accept="image/*">
-                    <el-button :loading="avatarUploading" text bg type="primary">{{
-                      userInfo.avatar ? $t('common.edit') : $t('common.upload')
-                    }}</el-button>
-                  </el-upload>
-                </div>
-              </el-form-item>
-            </el-form>
-            <div class="button-row">
-              <el-button size="default" class="no-border" @click="dialogVisible = false">{{
-                $t('common.cancel')
-              }}</el-button>
-              <el-button :loading="saving" type="primary" size="default" @click="saveUser('userInfoForm')">{{
-                $t('common.save')
-              }}</el-button>
-            </div>
-          </el-tab-pane>
-          <el-tab-pane :label="$t('userInfo.password.title')">
-            <el-form ref="passwordForm" :model="formData" label-width="120px" :rules="rules">
-              <el-form-item :label="$t('userInfo.password.oldPwd')" prop="oldPassword">
-                <div class="flex items-center w-full">
-                  <el-input v-model="formData.oldPassword" type="password" size="default">
-                    <template v-if="oldPwdVerified" #suffix>
-                      <el-icon class="ml-2 text-xl text-green-600"><SuccessFilled /></el-icon>
-                    </template>
-                  </el-input>
-                </div>
-              </el-form-item>
-              <el-form-item :label="$t('userInfo.password.newPwd')" prop="newPassword">
-                <el-input v-model="formData.newPassword" type="password" size="default"></el-input>
-              </el-form-item>
-              <el-form-item :label="$t('userInfo.password.repeat')" prop="repeatNewPassword">
-                <el-input v-model="formData.repeatNewPassword" type="password" size="default"></el-input>
-              </el-form-item>
-            </el-form>
-            <div class="button-row">
-              <el-button size="default" class="no-border" @click="dialogVisible = false">{{
-                $t('common.cancel')
-              }}</el-button>
-              <el-button :loading="saving" type="primary" size="default" @click="savePassword">{{
-                $t('common.save')
-              }}</el-button>
-            </div>
-          </el-tab-pane>
-        </el-tabs>
-      </div>
-    </el-dialog>
-  </div>
-</template>
-
 <script>
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { userApi } from '@/api/user.js'
+import Avatar from '@/components/common/Avatar.vue'
 import uploader from '@/utils/uploader.js'
 import utils from '@/utils/util.js'
-import Avatar from '@/components/common/Avatar.vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
 
 export default {
-  components: {
-    Avatar
-  },
   name: 'UserEdit',
+  components: {
+    Avatar,
+  },
   emits: ['userInfoUpdated', 'userInfoClosed'],
   data() {
     const checkOldPassword = (rule, value, callback) => {
@@ -104,7 +17,8 @@ export default {
         if (res.data) {
           this.oldPwdVerified = true
           callback()
-        } else {
+        }
+        else {
           this.oldPwdVerified = false
           callback(new Error(this.$t('userInfo.msg.wrongOldPwd')))
         }
@@ -114,7 +28,8 @@ export default {
     const checkRepeatNewPassword = (rule, value, callback) => {
       if (value === this.formData.newPassword) {
         callback()
-      } else {
+      }
+      else {
         callback(new Error(this.$t('userInfo.msg.pwdNotSame')))
       }
     }
@@ -132,50 +47,50 @@ export default {
           {
             required: true,
             message: this.$t('userInfo.msg.missingNickname'),
-            trigger: 'blur'
+            trigger: 'blur',
           },
           {
-            pattern: /^[a-zA-Z0-9_\u00-\uffff]{1,16}$/,
+            pattern: /^[0-\uFFFF]{1,16}$/,
             message: this.$t('userInfo.msg.invalidNickname'),
-            trigger: 'blur'
-          }
+            trigger: 'blur',
+          },
         ],
         oldPassword: [
           {
             required: true,
             message: this.$t('userInfo.msg.missingOldPwd'),
-            trigger: 'blur'
+            trigger: 'blur',
           },
-          { validator: checkOldPassword, trigger: 'blur' }
+          { validator: checkOldPassword, trigger: 'blur' },
         ],
         newPassword: [
           {
             required: true,
             message: this.$t('userInfo.msg.missingNewPwd'),
-            trigger: 'blur'
+            trigger: 'blur',
           },
           {
-            pattern: /^(?=.*[a-zA-Z])(?=.*\d)[^]{8,20}$/,
+            pattern: /^(?=.*[a-z])(?=.*\d)[\s\S]{8,20}$/i,
             message: this.$t('userInfo.msg.invalidPwd'),
-            trigger: 'blur'
-          }
+            trigger: 'blur',
+          },
         ],
         repeatNewPassword: [
           {
             required: true,
             message: this.$t('userInfo.msg.repeatPwd'),
-            trigger: 'blur'
+            trigger: 'blur',
           },
-          { validator: checkRepeatNewPassword, trigger: 'blur' }
-        ]
+          { validator: checkRepeatNewPassword, trigger: 'blur' },
+        ],
       },
       formData: {
         oldPassword: '',
         newPassword: '',
-        repeatNewPassword: ''
+        repeatNewPassword: '',
       },
       oldPwdVerified: false,
-      dialogVisible: true
+      dialogVisible: true,
     }
   },
   created() {
@@ -191,10 +106,11 @@ export default {
       const tooLarge = file.size / 1024 / 1024 > 1
       if (tooLarge) {
         ElMessage.warning({
-          message: this.$t('userInfo.msg.avatarTooLarge')
+          message: this.$t('userInfo.msg.avatarTooLarge'),
         })
         return false
-      } else {
+      }
+      else {
         this.avatarUploading = true
 
         return uploader
@@ -217,14 +133,14 @@ export default {
         size: file.size,
         targetType: 'USER_AVATAR',
         storageProvider: this.uploadParams.provider,
-        urlPrefix: this.uploadParams.urlPrefix
+        urlPrefix: this.uploadParams.urlPrefix,
       }
 
       userApi
         .updateAvatar(avatarFileDto)
         .then((res) => {
           ElMessage.success({
-            message: this.$t('userInfo.msg.avatarUpdated')
+            message: this.$t('userInfo.msg.avatarUpdated'),
           })
           this.userInfo.avatar = res.data.avatar
           this.$emit('userInfoUpdated', res.data)
@@ -237,12 +153,12 @@ export default {
       ElMessageBox.confirm(this.$t('userInfo.msg.delAvatarConfirmMsg'), this.$t('userInfo.msg.delAvatarConfirmTitle'), {
         type: 'warning',
         dangerouslyUseHTMLString: true,
-        draggable: true
+        draggable: true,
       }).then(() => {
         userApi.deleteAvatar().then((res) => {
           this.userInfo.avatar = null
           ElMessage.success({
-            message: this.$t('userInfo.msg.delAvatarSuccess')
+            message: this.$t('userInfo.msg.delAvatarSuccess'),
           })
           this.$emit('userInfoUpdated', this.userInfo)
         })
@@ -255,7 +171,7 @@ export default {
 
           let newUserInfo = {
             id: this.userInfo.id,
-            nickname: this.userInfo.nickname
+            nickname: this.userInfo.nickname,
           }
 
           userApi
@@ -264,7 +180,7 @@ export default {
               this.userInfo = res.data
               this.oldNickname = this.userInfo.nickname
               ElMessage.success({
-                message: this.$t('userInfo.msg.profileUpdated')
+                message: this.$t('userInfo.msg.profileUpdated'),
               })
               this.$emit('userInfoUpdated', res.data)
               this.dialogVisible = false
@@ -272,15 +188,16 @@ export default {
             .finally(() => {
               this.saving = false
             })
-        } else {
+        }
+        else {
           ElMessage.error({
-            message: this.$t('common.msg.formValidationFail')
+            message: this.$t('common.msg.formValidationFail'),
           })
         }
       })
     },
     savePassword() {
-      this.$refs['passwordForm'].validate((valid) => {
+      this.$refs.passwordForm.validate((valid) => {
         if (valid) {
           this.saving = true
           userApi
@@ -288,24 +205,126 @@ export default {
             .then((res) => {
               this.$store.remove('user')
               ElMessage.success({
-                message: this.$t('userInfo.msg.pwdUpdated')
+                message: this.$t('userInfo.msg.pwdUpdated'),
               })
               this.$router.push({ name: 'Login' })
             })
             .finally(() => {
               this.saving = false
             })
-        } else {
+        }
+        else {
           ElMessage.error({
-            message: this.$t('common.msg.formValidationFail')
+            message: this.$t('common.msg.formValidationFail'),
           })
-          return
         }
       })
-    }
-  }
+    },
+  },
 }
 </script>
+
+<template>
+  <div class="user-info">
+    <el-dialog
+      v-model="dialogVisible"
+      :title="$t('userInfo.title')"
+      width="580px"
+      :fullscreen="isInMobile"
+      :draggable="true"
+      @close="$emit('userInfoClosed')"
+    >
+      <div class="user-info-container">
+        <el-tabs :tab-position="isInMobile ? 'top' : 'left'">
+          <el-tab-pane :label="$t('userInfo.profile.title')">
+            <el-form ref="userInfoForm" :model="userInfo" label-width="120px" :rules="rules">
+              <el-form-item :label="$t('userInfo.profile.username')" prop="username">
+                <el-input v-model="userInfo.username" :disabled="true" />
+              </el-form-item>
+              <el-form-item :label="$t('userInfo.profile.nickname')" prop="nickname">
+                <el-input v-model="userInfo.nickname" />
+              </el-form-item>
+              <el-form-item :label="$t('userInfo.profile.avatar')">
+                <div class="avatar-row">
+                  <div class="avatar-wrapper">
+                    <Avatar v-if="oldNickname" :name="oldNickname" :src="userInfo.avatar?.url" :size="36" />
+                    <el-icon
+                      v-if="userInfo.avatar"
+                      class="img-action-icon delete-img-icon"
+                      :title="$t('common.delete')"
+                      @click="deleteAvatar"
+                    >
+                      <Delete />
+                    </el-icon>
+                  </div>
+                  <el-upload
+                    :action="uploadParams.uploadActionUrl"
+                    :before-upload="initUploadParams"
+                    :data="uploadParams"
+                    :on-success="avaterUploaded"
+                    :show-file-list="false"
+                    accept="image/*"
+                  >
+                    <el-button :loading="avatarUploading" text bg type="primary">
+                      {{
+                        userInfo.avatar ? $t('common.edit') : $t('common.upload')
+                      }}
+                    </el-button>
+                  </el-upload>
+                </div>
+              </el-form-item>
+            </el-form>
+            <div class="button-row">
+              <el-button size="default" class="no-border" @click="dialogVisible = false">
+                {{
+                  $t('common.cancel')
+                }}
+              </el-button>
+              <el-button :loading="saving" type="primary" size="default" @click="saveUser('userInfoForm')">
+                {{
+                  $t('common.save')
+                }}
+              </el-button>
+            </div>
+          </el-tab-pane>
+          <el-tab-pane :label="$t('userInfo.password.title')">
+            <el-form ref="passwordForm" :model="formData" label-width="120px" :rules="rules">
+              <el-form-item :label="$t('userInfo.password.oldPwd')" prop="oldPassword">
+                <div class="flex items-center w-full">
+                  <el-input v-model="formData.oldPassword" type="password" size="default">
+                    <template v-if="oldPwdVerified" #suffix>
+                      <el-icon class="ml-2 text-xl text-green-600">
+                        <SuccessFilled />
+                      </el-icon>
+                    </template>
+                  </el-input>
+                </div>
+              </el-form-item>
+              <el-form-item :label="$t('userInfo.password.newPwd')" prop="newPassword">
+                <el-input v-model="formData.newPassword" type="password" size="default" />
+              </el-form-item>
+              <el-form-item :label="$t('userInfo.password.repeat')" prop="repeatNewPassword">
+                <el-input v-model="formData.repeatNewPassword" type="password" size="default" />
+              </el-form-item>
+            </el-form>
+            <div class="button-row">
+              <el-button size="default" class="no-border" @click="dialogVisible = false">
+                {{
+                  $t('common.cancel')
+                }}
+              </el-button>
+              <el-button :loading="saving" type="primary" size="default" @click="savePassword">
+                {{
+                  $t('common.save')
+                }}
+              </el-button>
+            </div>
+          </el-tab-pane>
+        </el-tabs>
+      </div>
+    </el-dialog>
+  </div>
+</template>
 
 <style lang="less" scoped>
 .user-info {

@@ -1,3 +1,31 @@
+<script>
+export default {
+  props: {
+    status: {
+      type: String,
+      default: null,
+    },
+    showLabel: {
+      type: Boolean,
+      default: true,
+    },
+    size: {
+      type: String,
+      default: 'default',
+    },
+    dummy: {
+      type: Boolean,
+      default: false,
+    },
+  },
+  data() {
+    return {}
+  },
+  mounted() {},
+  methods: {},
+}
+</script>
+
 <template>
   <div :class="`test-run-status-icon-container ${size}`">
     <div v-if="status" class="flex items-center" :title="$t(`testRunStatuses.${status}`)">
@@ -9,38 +37,12 @@
           <WarningFilled v-else-if="status === 'SKIPPED'" />
         </el-icon>
       </el-tooltip>
-      <div v-if="showLabel" class="status-label">{{ $t(`testRunStatuses.${status}`) }}</div>
+      <div v-if="showLabel" class="status-label">
+        {{ $t(`testRunStatuses.${status}`) }}
+      </div>
     </div>
   </div>
 </template>
-
-<script>
-export default {
-  props: {
-    status: {
-      type: String,
-      default: null
-    },
-    showLabel: {
-      type: Boolean,
-      default: true
-    },
-    size: {
-      type: String,
-      default: 'default'
-    },
-    dummy: {
-      type: Boolean,
-      default: false
-    }
-  },
-  data() {
-    return {}
-  },
-  mounted() {},
-  methods: {}
-}
-</script>
 
 <style lang="less" scoped>
 .test-run-status-icon-container {

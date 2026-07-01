@@ -1,75 +1,8 @@
-<template>
-  <el-dialog
-    v-model="visible"
-    :title="$t('test.case.importDialog.title')"
-    width="520px"
-    :close-on-click-modal="false"
-    :close-on-press-escape="!importing"
-    :show-close="!importing"
-    :destroy-on-close="true">
-    <div class="import-dialog-content">
-      <el-form class="import-form" label-position="left" label-width="100px">
-        <el-form-item :label="$t('test.case.importDialog.fileLabel')">
-          <el-upload
-            ref="uploader"
-            class="uploader"
-            :auto-upload="false"
-            :limit="1"
-            :file-list="fileList"
-            :disabled="importing"
-            accept=".xls,.xlsx"
-            :on-change="onFileChange"
-            :on-remove="onFileRemove"
-            :on-exceed="onFileExceed">
-            <el-button type="primary">
-              {{ $t('test.case.importDialog.chooseFile') }}
-            </el-button>
-          </el-upload>
-          <div class="form-field-tip">
-            <span>{{ $t('test.case.importDialog.tip') }}</span>
-            <a @click="downloadTemplate" class="font-bold ml-2">
-              {{ $t('test.case.importDialog.downloadTemplate') }}
-            </a>
-          </div>
-        </el-form-item>
-
-        <el-form-item v-if="importing || importDone > 0" :label="$t('test.case.importDialog.progress')">
-          <div class="flex-1">
-            <el-progress :percentage="progressPercent" :status="progressStatus" />
-            <div class="progress-text">
-              {{ importDone }} / {{ importTotal }}
-              <span v-if="importMessage" class="ml-2">{{ importMessage }}</span>
-            </div>
-          </div>
-        </el-form-item>
-
-        <el-form-item v-if="validationErrors.length" :label="$t('test.case.importDialog.validationErrors')">
-          <div class="validation-list">
-            <div class="validation-summary">
-              {{ $t('test.case.importDialog.validationErrorsTitle', { count: validationErrors.length }) }}
-            </div>
-            <div v-for="(err, idx) in validationErrors" :key="idx" class="validation-error-item">
-              {{ $t('test.case.importDialog.row') }} {{ err.rowNumber }}: {{ err.message }}
-            </div>
-          </div>
-        </el-form-item>
-      </el-form>
-    </div>
-
-    <template #footer>
-      <el-button :disabled="importing" @click="visible = false">{{ $t('common.cancel') }}</el-button>
-      <el-button type="primary" :loading="importing" :disabled="!selectedFile || importing" @click="startImport">
-        {{ $t('test.case.importDialog.import') }}
-      </el-button>
-    </template>
-  </el-dialog>
-</template>
-
 <script>
-import * as XLSX from 'xlsx'
-import { testCaseApi } from '@/api/testing.js'
-import { componentApi } from '@/api/component.js'
 import { ElMessage } from 'element-plus'
+import * as XLSX from 'xlsx'
+import { componentApi } from '@/api/component.js'
+import { testCaseApi } from '@/api/testing.js'
 import dict from '@/locales/zh-cn/dict.json'
 
 export default {
@@ -77,33 +10,14 @@ export default {
   props: {
     modelValue: {
       type: Boolean,
-      default: false
+      default: false,
     },
     projectId: {
       type: [String, Number],
-      default: null
-    }
+      default: null,
+    },
   },
   emits: ['update:modelValue', 'imported'],
-  computed: {
-    visible: {
-      get() {
-        return this.modelValue
-      },
-      set(v) {
-        this.$emit('update:modelValue', v)
-      }
-    },
-    progressPercent() {
-      if (!this.importTotal) return 0
-      return Math.min(100, Math.round((this.importDone / this.importTotal) * 100))
-    },
-    progressStatus() {
-      if (this.importError) return 'exception'
-      if (this.importTotal > 0 && this.importDone >= this.importTotal) return 'success'
-      return undefined
-    }
-  },
   data() {
     return {
       templateBaseUrl: `${import.meta.env.BASE_URL}templates/`,
@@ -114,8 +28,30 @@ export default {
       importDone: 0,
       importMessage: '',
       importError: null,
-      validationErrors: []
+      validationErrors: [],
     }
+  },
+  computed: {
+    visible: {
+      get() {
+        return this.modelValue
+      },
+      set(v) {
+        this.$emit('update:modelValue', v)
+      },
+    },
+    progressPercent() {
+      if (!this.importTotal)
+        return 0
+      return Math.min(100, Math.round((this.importDone / this.importTotal) * 100))
+    },
+    progressStatus() {
+      if (this.importError)
+        return 'exception'
+      if (this.importTotal > 0 && this.importDone >= this.importTotal)
+        return 'success'
+      return undefined
+    },
   },
   watch: {
     modelValue(val) {
@@ -123,7 +59,7 @@ export default {
       if (!val) {
         this.resetState()
       }
-    }
+    },
   },
   methods: {
     downloadTemplate() {
@@ -158,7 +94,8 @@ export default {
       // When user selects a new file while one already exists, silently replace it.
       this.$refs.uploader?.clearFiles?.()
       const file = files?.[0]
-      if (!file) return
+      if (!file)
+        return
       this.fileList = [{ name: file.name, raw: file }]
       this.selectedFile = file
 
@@ -175,27 +112,32 @@ export default {
       this.validationErrors = []
     },
     normalizeEnum(value, allowedValues, fallback = null) {
-      if (value === null || value === undefined) return fallback
+      if (value === null || value === undefined)
+        return fallback
       const text = String(value).trim()
-      if (!text) return fallback
+      if (!text)
+        return fallback
       const upper = text.toUpperCase()
       return allowedValues.includes(upper) ? upper : fallback
     },
     parseBoolean(value, fallback = false) {
-      if (typeof value === 'boolean') return value
-      if (value === null || value === undefined) return fallback
+      if (typeof value === 'boolean')
+        return value
+      if (value === null || value === undefined)
+        return fallback
       const text = String(value).trim().toLowerCase()
-      if (!text) return fallback
+      if (!text)
+        return fallback
       return ['true', '1', 'yes', 'y', 'on', '是', '对', '√'].includes(text)
     },
     parseStepsCell(stepsCell) {
       const text = stepsCell === null || stepsCell === undefined ? '' : String(stepsCell)
       const lines = text
         .split(/\r?\n/)
-        .map((l) => l.trim())
+        .map(l => l.trim())
         .filter(Boolean)
       return lines.map((line) => {
-        const noIndex = line.replace(/^\s*\d+\s*[\.|、|)]\s*/, '')
+        const noIndex = line.replace(/^\s*\d+\s*[.|、)]\s*/, '')
         const parts = noIndex.split(/\s*->\s*/)
         const description = (parts[0] || '').trim()
         const expectation = (parts[1] || '').trim()
@@ -213,7 +155,8 @@ export default {
           }
         })
         return map
-      } catch (e) {
+      }
+      catch (e) {
         return new Map()
       }
     },
@@ -256,18 +199,19 @@ export default {
         const row = rows[i] || []
         const rowNumber = i + 1 // 1-based Excel row number
 
-        const rowHasAnyValue = row.some((c) => String(c ?? '').trim() !== '')
-        if (!rowHasAnyValue) continue
+        const rowHasAnyValue = row.some(c => String(c ?? '').trim() !== '')
+        if (!rowHasAnyValue)
+          continue
 
         const name = String(row[0] ?? '').trim()
 
         const nameLower = name.toLowerCase()
         // Ignore any template note rows at the bottom (or user-added notes)
         if (
-          nameLower.startsWith('notes') ||
-          nameLower.includes('do not import') ||
-          nameLower.startsWith('remark') ||
-          name.startsWith('备注')
+          nameLower.startsWith('notes')
+          || nameLower.includes('do not import')
+          || nameLower.startsWith('remark')
+          || name.startsWith('备注')
         ) {
           continue
         }
@@ -323,13 +267,16 @@ export default {
           steps,
           owner: ownerId != null ? { id: ownerId } : null,
           automated,
-          description
+          description,
         }
 
         // Remove null enum fields to keep payload clean
-        if (!details.type) delete details.type
-        if (!details.componentId) delete details.componentId
-        if (!details.owner) delete details.owner
+        if (!details.type)
+          delete details.type
+        if (!details.componentId)
+          delete details.componentId
+        if (!details.owner)
+          delete details.owner
 
         results.push({ projectId: this.projectId, details })
       }
@@ -337,7 +284,8 @@ export default {
       return { testCases: results, errors }
     },
     async startImport() {
-      if (!this.selectedFile || this.importing) return
+      if (!this.selectedFile || this.importing)
+        return
       if (!this.projectId) {
         ElMessage.error(this.$t('test.case.importDialog.missingProject'))
         return
@@ -384,18 +332,91 @@ export default {
         ElMessage.success(this.$t('test.case.importDialog.success'))
         this.$emit('imported')
         this.visible = false
-      } catch (e) {
+      }
+      catch (e) {
         this.importError = e
         this.importMessage = this.$t('test.case.importDialog.failed')
         const msg = e?.response?.data?.message || e?.message || this.$t('common.msg.formValidationFail')
         ElMessage.error(msg)
-      } finally {
+      }
+      finally {
         this.importing = false
       }
-    }
-  }
+    },
+  },
 }
 </script>
+
+<template>
+  <el-dialog
+    v-model="visible"
+    :title="$t('test.case.importDialog.title')"
+    width="520px"
+    :close-on-click-modal="false"
+    :close-on-press-escape="!importing"
+    :show-close="!importing"
+    :destroy-on-close="true"
+  >
+    <div class="import-dialog-content">
+      <el-form class="import-form" label-position="left" label-width="100px">
+        <el-form-item :label="$t('test.case.importDialog.fileLabel')">
+          <el-upload
+            ref="uploader"
+            class="uploader"
+            :auto-upload="false"
+            :limit="1"
+            :file-list="fileList"
+            :disabled="importing"
+            accept=".xls,.xlsx"
+            :on-change="onFileChange"
+            :on-remove="onFileRemove"
+            :on-exceed="onFileExceed"
+          >
+            <el-button type="primary">
+              {{ $t('test.case.importDialog.chooseFile') }}
+            </el-button>
+          </el-upload>
+          <div class="form-field-tip">
+            <span>{{ $t('test.case.importDialog.tip') }}</span>
+            <a class="font-bold ml-2" @click="downloadTemplate">
+              {{ $t('test.case.importDialog.downloadTemplate') }}
+            </a>
+          </div>
+        </el-form-item>
+
+        <el-form-item v-if="importing || importDone > 0" :label="$t('test.case.importDialog.progress')">
+          <div class="flex-1">
+            <el-progress :percentage="progressPercent" :status="progressStatus" />
+            <div class="progress-text">
+              {{ importDone }} / {{ importTotal }}
+              <span v-if="importMessage" class="ml-2">{{ importMessage }}</span>
+            </div>
+          </div>
+        </el-form-item>
+
+        <el-form-item v-if="validationErrors.length" :label="$t('test.case.importDialog.validationErrors')">
+          <div class="validation-list">
+            <div class="validation-summary">
+              {{ $t('test.case.importDialog.validationErrorsTitle', { count: validationErrors.length }) }}
+            </div>
+            <div v-for="(err, idx) in validationErrors" :key="idx" class="validation-error-item">
+              {{ $t('test.case.importDialog.row') }} {{ err.rowNumber }}: {{ err.message }}
+            </div>
+          </div>
+        </el-form-item>
+      </el-form>
+    </div>
+
+    <template #footer>
+      <el-button :disabled="importing" @click="visible = false">
+        {{ $t('common.cancel') }}
+      </el-button>
+      <el-button type="primary" :loading="importing" :disabled="!selectedFile || importing" @click="startImport">
+        {{ $t('test.case.importDialog.import') }}
+      </el-button>
+    </template>
+  </el-dialog>
+</template>
 
 <style lang="less" scoped>
 .import-dialog-content {

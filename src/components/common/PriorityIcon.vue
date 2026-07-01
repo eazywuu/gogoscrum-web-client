@@ -1,34 +1,34 @@
-<template>
-  <div v-if="priority" class="priority-icon-container">
-    <el-tooltip :content="$t(`issuePriorities.${priority}`)" placement="left">
-      <div :class="`priority-icon ${priority} `">
-        <span v-if="['CRITICAL', 'MAJOR', 'NORMAL'].includes(priority)" class="iconfont icon-arrow-up"></span>
-        <span v-else class="iconfont iconfont-arrow-down"></span>
-      </div>
-    </el-tooltip>
-    <span v-if="showLabel" class="ml-2">{{ $t(`issuePriorities.${priority}`) }}</span>
-  </div>
-</template>
-
 <script>
 export default {
   props: {
     priority: {
       type: String,
-      default: null
+      default: null,
     },
     showLabel: {
       type: Boolean,
-      default: false
-    }
+      default: false,
+    },
   },
   data() {
     return {}
   },
   mounted() {},
-  methods: {}
+  methods: {},
 }
 </script>
+
+<template>
+  <div v-if="priority" class="priority-icon-container">
+    <el-tooltip :content="$t(`issuePriorities.${priority}`)" placement="left">
+      <div :class="`priority-icon ${priority} `">
+        <span v-if="['CRITICAL', 'MAJOR', 'NORMAL'].includes(priority)" class="iconfont icon-arrow-up" />
+        <span v-else class="iconfont iconfont-arrow-down" />
+      </div>
+    </el-tooltip>
+    <span v-if="showLabel" class="ml-2">{{ $t(`issuePriorities.${priority}`) }}</span>
+  </div>
+</template>
 
 <style lang="less">
 .issue-card-body {

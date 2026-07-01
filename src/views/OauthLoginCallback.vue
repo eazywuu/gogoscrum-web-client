@@ -1,41 +1,6 @@
-<template>
-  <div class="login-callback-landing-page" v-loading="loading" :element-loading-text="loadingText">
-    <el-dialog
-      :title="$t('loginRedirect.title')"
-      :close-on-click-modal="false"
-      :close-on-press-escape="false"
-      :showClose="false"
-      :draggable="true"
-      v-model="bindingDialogVisible"
-      width="440px"
-      align-center>
-      <el-form :model="userForm" ref="userForm" :rules="rules">
-        <el-form-item prop="username">
-          <el-input v-model="userForm.username" :placeholder="$t('loginRedirect.username')" clearable></el-input>
-        </el-form-item>
-        <el-form-item prop="password">
-          <el-input
-            v-model="userForm.password"
-            type="password"
-            :placeholder="$t('loginRedirect.password')"
-            show-password
-            clearable></el-input>
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button size="default" class="no-border" @click="cancelBinding">{{ $t('common.cancel') }}</el-button>
-        <el-button size="default" type="primary" class="no-border" :loading="submitting" @click="submitBinding">{{
-          $t('loginRedirect.bind')
-        }}</el-button>
-      </template>
-    </el-dialog>
-  </div>
-</template>
-
 <script>
+import { ElMessage, ElMessageBox, ElLoading as Loading, vLoading } from 'element-plus'
 import { userApi } from '@/api/user.js'
-import { ElLoading as Loading, ElMessageBox, vLoading } from 'element-plus'
-import { ElMessage } from 'element-plus'
 import utils from '@/utils/util.js'
 
 export default {
@@ -46,33 +11,33 @@ export default {
       oauthParms: {
         provider: null,
         code: null,
-        state: null
+        state: null,
       },
       bindingDialogVisible: false,
       userForm: {
         username: '',
-        password: ''
+        password: '',
       },
       rules: {
         username: [
           {
             required: true,
             message: this.$t('loginRedirect.missingUsername'),
-            tigger: 'blur'
-          }
+            tigger: 'blur',
+          },
         ],
         password: [
           {
             required: true,
             message: this.$t('loginRedirect.missingPassword'),
-            tigger: 'blur'
-          }
-        ]
+            tigger: 'blur',
+          },
+        ],
       },
       user: null,
       loading: false,
       loadingText: this.$t('loginRedirect.signingIn'),
-      submitting: false
+      submitting: false,
     }
   },
   created() {
@@ -84,10 +49,11 @@ export default {
       this.oauthParms.code = code
       this.oauthParms.state = state
       this.oauthLogin()
-    } else {
+    }
+    else {
       console.error('OAuth login failed: missing provider, code or state', this.$route)
       ElMessage.error({
-        message: this.$t('loginRedirect.signinFailed')
+        message: this.$t('loginRedirect.signinFailed'),
       })
       setTimeout(() => {
         this.$router.push({ name: 'Login' })
@@ -107,7 +73,8 @@ export default {
 
           if (this.user?.id) {
             utils.afterLogin(this.user)
-          } else {
+          }
+          else {
             this.askToBind()
           }
         })
@@ -123,7 +90,7 @@ export default {
         closeOnPressEscape: false,
         showClose: false,
         type: 'info',
-        draggable: true
+        draggable: true,
       })
         .then(() => {
           this.bindingDialogVisible = true
@@ -137,15 +104,16 @@ export default {
       this.askToBind()
     },
     submitBinding() {
-      this.$refs['userForm'].validate((valid) => {
+      this.$refs.userForm.validate((valid) => {
         if (valid) {
           this.user.username = this.userForm.username
           this.user.password = this.userForm.password
           this.user.bindToExistingUser = true
           this.createOrBind()
-        } else {
+        }
+        else {
           ElMessage.error({
-            message: this.$t('common.msg.formValidationFail')
+            message: this.$t('common.msg.formValidationFail'),
           })
         }
       })
@@ -153,7 +121,8 @@ export default {
     createOrBind() {
       if (this.bindingDialogVisible) {
         this.submitting = true
-      } else {
+      }
+      else {
         this.loading = true
         this.loadingText = this.$t('loginRedirect.creatingAccount')
       }
@@ -166,7 +135,7 @@ export default {
           this.user = res.data
           ElMessage.success({
             message: isBinding ? this.$t('loginRedirect.bindSuccess') : this.$t('loginRedirect.createSuccess'),
-            center: true
+            center: true,
           })
           utils.afterLogin(this.user)
         })
@@ -174,10 +143,50 @@ export default {
           this.loading = false
           this.submitting = false
         })
-    }
-  }
+    },
+  },
 }
 </script>
+
+<template>
+  <div v-loading="loading" class="login-callback-landing-page" :element-loading-text="loadingText">
+    <el-dialog
+      v-model="bindingDialogVisible"
+      :title="$t('loginRedirect.title')"
+      :close-on-click-modal="false"
+      :close-on-press-escape="false"
+      :show-close="false"
+      :draggable="true"
+      width="440px"
+      align-center
+    >
+      <el-form ref="userForm" :model="userForm" :rules="rules">
+        <el-form-item prop="username">
+          <el-input v-model="userForm.username" :placeholder="$t('loginRedirect.username')" clearable />
+        </el-form-item>
+        <el-form-item prop="password">
+          <el-input
+            v-model="userForm.password"
+            type="password"
+            :placeholder="$t('loginRedirect.password')"
+            show-password
+            clearable
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button size="default" class="no-border" @click="cancelBinding">
+          {{ $t('common.cancel') }}
+        </el-button>
+        <el-button size="default" type="primary" class="no-border" :loading="submitting" @click="submitBinding">
+          {{
+            $t('loginRedirect.bind')
+          }}
+        </el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
 
 <style lang="less" scoped>
 .login-callback-landing-page {

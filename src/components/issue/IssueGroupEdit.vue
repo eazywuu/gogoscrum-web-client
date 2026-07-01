@@ -1,41 +1,8 @@
-<template>
-  <div class="issue-group-edit-container">
-    <el-dialog
-      :title="issueGroup.id ? $t('issueGroupEdit.titleEdit') : $t('issueGroupEdit.titleNew')"
-      v-model="issueGroupDialogVisible"
-      width="480px"
-      :fullscreen="isInMobile"
-      :draggable="true"
-      @close="$emit('issueGroupEditClosed')">
-      <el-form ref="issueGroupForm" :model="issueGroup" :rules="rules" label-width="68px" @submit.native.prevent>
-        <el-form-item :label="$t('issueGroupEdit.name')" prop="label">
-          <el-input v-model="issueGroup.label" maxlength="15" show-word-limit clearable></el-input>
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button
-          type="danger"
-          class="delete-group-button"
-          plain
-          size="default"
-          :loading="deleting"
-          @click="deleteIssueGroup"
-          v-if="issueGroup.id && !issueGroup.builtIn"
-          >{{ $t('common.delete') }}</el-button
-        >
-        <el-button size="default" @click="issueGroupDialogVisible = false">{{ $t('common.cancel') }}</el-button>
-        <el-button size="default" type="primary" :loading="submitting" @click="saveIssueGroup">{{
-          $t('common.create')
-        }}</el-button>
-      </template>
-    </el-dialog>
-  </div>
-</template>
-
 <script>
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { issueGroupApi } from '@/api/issueGroup.js'
 import utils from '@/utils/util.js'
-import { ElMessage, ElMessageBox } from 'element-plus'
+
 export default {
   name: 'IssueGroupCreator',
   props: {
@@ -43,20 +10,20 @@ export default {
       type: Object,
       default() {
         return {}
-      }
+      },
     },
     originalProject: {
       type: Object,
       default() {
         return {}
-      }
+      },
     },
     issuesList: {
       type: Array,
       default() {
         return []
-      }
-    }
+      },
+    },
   },
   data() {
     return {
@@ -70,16 +37,16 @@ export default {
           {
             required: true,
             message: this.$t('issueGroupEdit.msg.nameMissing'),
-            trigger: 'blur'
+            trigger: 'blur',
           },
           {
             min: 1,
             max: 40,
             message: this.$t('issueGroupEdit.msg.nameInvalid'),
-            trigger: 'blur'
-          }
-        ]
-      }
+            trigger: 'blur',
+          },
+        ],
+      },
     }
   },
   mounted() {},
@@ -91,8 +58,8 @@ export default {
         {
           type: 'warning',
           dangerouslyUseHTMLString: true,
-          draggable: true
-        }
+          draggable: true,
+        },
       ).then(() => {
         this.deleting = true
         issueGroupApi
@@ -107,13 +74,14 @@ export default {
       })
     },
     saveIssueGroup() {
-      this.$refs['issueGroupForm'].validate((valid) => {
+      this.$refs.issueGroupForm.validate((valid) => {
         if (!valid) {
           ElMessage.error({
-            message: this.$t('common.msg.formValidationFail')
+            message: this.$t('common.msg.formValidationFail'),
           })
           return false
-        } else {
+        }
+        else {
           this.submitting = true
 
           if (this.issueGroup.id) {
@@ -121,7 +89,7 @@ export default {
               .update(this.issueGroup.id, this.issueGroup)
               .then((res) => {
                 ElMessage.success({
-                  message: this.$t('issueGroupEdit.msg.editSuccess')
+                  message: this.$t('issueGroupEdit.msg.editSuccess'),
                 })
                 this.$emit('issueGroupSaved', res.data)
                 this.issueGroupDialogVisible = false
@@ -129,14 +97,15 @@ export default {
               .finally(() => {
                 this.submitting = false
               })
-          } else {
+          }
+          else {
             this.issueGroup.project = this.originalProject
             this.issueGroup.seq = this.originalProject.issueGroups.length
             issueGroupApi
               .create(this.issueGroup)
               .then((res) => {
                 ElMessage.success({
-                  message: this.$t('issueGroupEdit.msg.createSuccess')
+                  message: this.$t('issueGroupEdit.msg.createSuccess'),
                 })
                 this.$emit('issueGroupSaved', res.data)
                 this.issueGroupDialogVisible = false
@@ -147,10 +116,50 @@ export default {
           }
         }
       })
-    }
-  }
+    },
+  },
 }
 </script>
+
+<template>
+  <div class="issue-group-edit-container">
+    <el-dialog
+      v-model="issueGroupDialogVisible"
+      :title="issueGroup.id ? $t('issueGroupEdit.titleEdit') : $t('issueGroupEdit.titleNew')"
+      width="480px"
+      :fullscreen="isInMobile"
+      :draggable="true"
+      @close="$emit('issueGroupEditClosed')"
+    >
+      <el-form ref="issueGroupForm" :model="issueGroup" :rules="rules" label-width="68px" @submit.native.prevent>
+        <el-form-item :label="$t('issueGroupEdit.name')" prop="label">
+          <el-input v-model="issueGroup.label" maxlength="15" show-word-limit clearable />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button
+          v-if="issueGroup.id && !issueGroup.builtIn"
+          type="danger"
+          class="delete-group-button"
+          plain
+          size="default"
+          :loading="deleting"
+          @click="deleteIssueGroup"
+        >
+          {{ $t('common.delete') }}
+        </el-button>
+        <el-button size="default" @click="issueGroupDialogVisible = false">
+          {{ $t('common.cancel') }}
+        </el-button>
+        <el-button size="default" type="primary" :loading="submitting" @click="saveIssueGroup">
+          {{
+            $t('common.create')
+          }}
+        </el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
 
 <style lang="less">
 .issue-group-edit-container {

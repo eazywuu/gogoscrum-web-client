@@ -1,41 +1,3 @@
-<template>
-  <div class="test-case-selector">
-    <el-select
-      v-model="value"
-      clearable
-      filterable
-      remote
-      remote-show-suffix
-      :placeholder="placeholder"
-      value-key="id"
-      :teleported="false"
-      :remote-method="searchTestCase"
-      :loading="searching"
-      :no-data-text="$t('common.filter.noMatch')">
-      <el-option v-if="totalElements > filter.pageSize" value="" class="too-many-match-warning">
-        <el-icon class="mr-2"><WarningFilled /></el-icon>
-        <span>{{ $t('common.filter.tooManyMatches') }}</span>
-      </el-option>
-      <el-option
-        v-for="testCase in testCases"
-        :key="testCase.id"
-        :value="testCase"
-        :label="`TC-${testCase.code} ${testCase.details.name}`">
-        <div class="test-case-row">
-          <el-tag type="info" class="code">TC-{{ testCase.code }}</el-tag>
-          <div class="name" :title="testCase.details.name">{{ testCase.details.name }}</div>
-        </div>
-      </el-option>
-      <template v-if="value?.code" #label="{ label, value }">
-        <div class="test-case-row">
-          <el-tag type="info" class="code">TC-{{ value.code }}</el-tag>
-          <div class="name">{{ value.details?.name }}</div>
-        </div>
-      </template>
-    </el-select>
-  </div>
-</template>
-
 <script>
 import { testCaseApi } from '@/api/testing.js'
 
@@ -44,18 +6,30 @@ export default {
   props: {
     modelValue: {
       type: Object,
-      default: null
+      default: null,
     },
     projectId: {
       type: String,
-      default: null
+      default: null,
     },
     placeholder: {
       type: String,
-      default: ''
-    }
+      default: '',
+    },
   },
   emits: ['update:modelValue', 'change'],
+  data() {
+    return {
+      filter: {
+        projectId: null,
+        pageSize: 50,
+        keyword: '',
+      },
+      searching: false,
+      testCases: [],
+      totalElements: 0,
+    }
+  },
   computed: {
     value: {
       get() {
@@ -64,20 +38,8 @@ export default {
       set(value) {
         this.$emit('update:modelValue', value)
         this.$emit('change', value)
-      }
-    }
-  },
-  data() {
-    return {
-      filter: {
-        projectId: null,
-        pageSize: 50,
-        keyword: ''
       },
-      searching: false,
-      testCases: [],
-      totalElements: 0
-    }
+    },
   },
   mounted() {},
   methods: {
@@ -95,10 +57,60 @@ export default {
         .finally(() => {
           this.searching = false
         })
-    }
-  }
+    },
+  },
 }
 </script>
+
+<template>
+  <div class="test-case-selector">
+    <el-select
+      v-model="value"
+      clearable
+      filterable
+      remote
+      remote-show-suffix
+      :placeholder="placeholder"
+      value-key="id"
+      :teleported="false"
+      :remote-method="searchTestCase"
+      :loading="searching"
+      :no-data-text="$t('common.filter.noMatch')"
+    >
+      <el-option v-if="totalElements > filter.pageSize" value="" class="too-many-match-warning">
+        <el-icon class="mr-2">
+          <WarningFilled />
+        </el-icon>
+        <span>{{ $t('common.filter.tooManyMatches') }}</span>
+      </el-option>
+      <el-option
+        v-for="testCase in testCases"
+        :key="testCase.id"
+        :value="testCase"
+        :label="`TC-${testCase.code} ${testCase.details.name}`"
+      >
+        <div class="test-case-row">
+          <el-tag type="info" class="code">
+            TC-{{ testCase.code }}
+          </el-tag>
+          <div class="name" :title="testCase.details.name">
+            {{ testCase.details.name }}
+          </div>
+        </div>
+      </el-option>
+      <template v-if="value?.code" #label="{ label, value }">
+        <div class="test-case-row">
+          <el-tag type="info" class="code">
+            TC-{{ value.code }}
+          </el-tag>
+          <div class="name">
+            {{ value.details?.name }}
+          </div>
+        </div>
+      </template>
+    </el-select>
+  </div>
+</template>
 
 <style lang="less" scoped>
 .test-case-selector {
@@ -124,6 +136,7 @@ export default {
   }
 }
 </style>
+
 <style lang="less">
 .test-case-selector {
   .el-select-dropdown__wrap {

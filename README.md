@@ -118,7 +118,7 @@ Test report
 
 - Download [https://www.gogoscrum.com/downloads/gogoscrum-docker.zip]
 - Unzip into folder `gogoscrum-docker`
-- Run command in the folder `docker compose up --build` 
+- Run command in the folder `docker compose up --build`
 - Access [http://localhost] to start
 
 ### Run gogoscrum from Source Code

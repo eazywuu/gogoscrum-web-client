@@ -1,103 +1,38 @@
-<template>
-  <div class="user-pick-dialog">
-    <el-dialog
-      :model-value="userPickerVisible"
-      width="480px"
-      top="8vh"
-      :fullscreen="isInMobile"
-      :draggable="true"
-      class="add-project-member-dialog"
-      @close="$emit('userPickerClosed')">
-      <div class="add-project-member-container">
-        <el-tabs v-model="activeTab" @tab-change="tabChanged">
-          <el-tab-pane name="userPickerTab" :label="$t('userPicker.tabSelectUser')">
-            <div class="user-picker-container">
-              <el-input
-                class="user-search-input"
-                prefix-icon="Search"
-                v-model="searchFilter.keyword"
-                :placeholder="$t('userPicker.searchPlaceholder')"
-                clearable
-                @input="searchUser" />
-              <el-scrollbar class="user-list" height="400px" @end-reached="loadMoreUser">
-                <div
-                  v-for="user in allUserList"
-                  :key="user.id"
-                  class="user-row"
-                  @click="userClicked(user)"
-                  @mouseenter="hoverUserId = user.id"
-                  @mouseleave="hoverUserId = null">
-                  <div class="avatar-and-nickname">
-                    <avatar :name="user.nickname" :src="user.avatarUrl" :size="30"></avatar>
-                    <span class="nickname">{{ user.nickname }}</span>
-                  </div>
-                  <div>
-                    <span v-if="user.id == hoverUserId">
-                      <el-icon class="action-icon">
-                        <RemoveFilled v-if="selectedUserIds.includes(user.id)" class="remove-icon" />
-                        <CirclePlusFilled v-else class="add-icon" />
-                      </el-icon>
-                    </span>
-                    <el-icon
-                      v-else
-                      :class="`action-icon ${
-                        selectedUserIds.includes(user.id) ? 'user-selected-icon' : 'user-not-selected-icon'
-                      }`">
-                      <CircleCheck />
-                    </el-icon>
-                  </div>
-                </div>
-              </el-scrollbar>
-            </div>
-          </el-tab-pane>
-          <el-tab-pane name="shareInvitationTab" class="invitation-tab" :label="$t('userPicker.tabShare')">
-            <div>
-              <div class="invitation-type mb-2.5">
-                <el-radio-group v-model="invitation.invitationType" @change="generateInvitation">
-                  <el-radio value="DEVELOPER">{{ $t('userPicker.inviteAsDeveloper') }}</el-radio>
-                  <el-radio value="GUEST">{{ $t('userPicker.inviteAsGuest') }}</el-radio>
-                </el-radio-group>
-              </div>
-              <div class="invitation-link-row">
-                <el-input v-model="invitation.msg" type="textarea" :autosize="{ minRows: 4 }" resize="none"> </el-input>
-                <div class="invitation-option btn-row">
-                  <div class="invitation-available">
-                    <div class="label">
-                      {{ $t('userPicker.invitationValidity') }}
-                    </div>
-                    <el-select
-                      size="small"
-                      v-model="invitation.validDays"
-                      value-key="value"
-                      @change="generateInvitation"
-                      class="validity-selector">
-                      <el-option
-                        v-for="item in validDaysOptions"
-                        :key="item.value"
-                        :label="item.label"
-                        :value="item.value">
-                      </el-option>
-                    </el-select>
-                  </div>
-                  <el-button type="primary" @click="copyInvitationUrl">{{ $t('userPicker.copyLink') }}</el-button>
-                </div>
-              </div>
-            </div>
-          </el-tab-pane>
-        </el-tabs>
-      </div>
-    </el-dialog>
-  </div>
-</template>
-
 <script>
-import { userApi } from '@/api/user.js'
-import { projectApi } from '@/api/project.js'
-import utils from '@/utils/util.js'
-import Avatar from '@/components/common/Avatar.vue'
 import { ElMessage } from 'element-plus'
+import { projectApi } from '@/api/project.js'
+import { userApi } from '@/api/user.js'
+import Avatar from '@/components/common/Avatar.vue'
+import utils from '@/utils/util.js'
 
 export default {
+  components: {
+    Avatar,
+  },
+  props: {
+    project: {
+      type: Object,
+      default: () => {
+        return null
+      },
+    },
+    originalSelectedUserIds: {
+      type: Array,
+      default: () => {
+        return []
+      },
+    },
+    loadUsersBySelf: {
+      type: Boolean,
+      default: true,
+    },
+    projectOwnerId: {
+      type: String,
+      default: () => {
+        return null
+      },
+    },
+  },
   data() {
     return {
       isInMobile: utils.isInMobile(),
@@ -108,62 +43,35 @@ export default {
       invitation: {
         projectId: this.project.id,
         invitationType: 'DEVELOPER',
-        validDays: 3
+        validDays: 3,
       },
       allUserList: [],
       selectedUserIds: Object.assign([], this.originalSelectedUserIds),
       searchFilter: {
         keyword: null,
         page: 1,
-        pageSize: 10
+        pageSize: 10,
       },
       totalPages: 0,
       hoverUserId: null,
       validDaysOptions: [
         {
           value: 3,
-          label: this.$t('userPicker.threeDays')
+          label: this.$t('userPicker.threeDays'),
         },
         {
           value: 7,
-          label: this.$t('userPicker.sevenDays')
+          label: this.$t('userPicker.sevenDays'),
         },
         {
           value: 30,
-          label: this.$t('userPicker.thirtyDays')
+          label: this.$t('userPicker.thirtyDays'),
         },
         {
           value: 9999,
-          label: this.$t('userPicker.neverExpire')
-        }
-      ]
-    }
-  },
-  components: {
-    Avatar
-  },
-  props: {
-    project: {
-      type: Object,
-      default: () => {
-        return null
-      }
-    },
-    originalSelectedUserIds: {
-      type: Array,
-      default: () => {
-        return []
-      }
-    },
-    loadUsersBySelf: {
-      type: Boolean,
-      default: true
-    },
-    projectOwnerId: {
-      type: String,
-      default: () => {
-        return null
-      }
+          label: this.$t('userPicker.neverExpire'),
+        },
+      ],
     }
   },
   created() {
@@ -199,9 +107,10 @@ export default {
     userClicked(user) {
       if (user.id === this.projectOwnerId) {
         ElMessage.warning({
-          message: this.$t('userPicker.msg.cannotRemoveOwner')
+          message: this.$t('userPicker.msg.cannotRemoveOwner'),
         })
-      } else {
+      }
+      else {
         let checked = false
         if (!this.selectedUserIds.includes(user.id)) {
           checked = true
@@ -213,7 +122,8 @@ export default {
       if (checked) {
         this.selectedUserIds.push(user.id)
         this.$emit('pickedUser', user)
-      } else {
+      }
+      else {
         let index = this.selectedUserIds.indexOf(user.id)
         if (index >= 0) {
           this.selectedUserIds.splice(index, 1)
@@ -231,7 +141,8 @@ export default {
 
       if (this.invitation.id) {
         apiMethod = projectApi.updateInvitation
-      } else {
+      }
+      else {
         apiMethod = projectApi.createInvitation
       }
 
@@ -239,18 +150,19 @@ export default {
         this.invitation = res.data
 
         let location = window.location
-        let baseUrl = location.protocol + '//' + location.host
+        let baseUrl = `${location.protocol}//${location.host}`
         this.invitation.url = `${baseUrl}/invitations/${this.invitation.code}`
         this.invitation.msg = this.$t('userPicker.msg.invitationMsg', {
           currentUser: this.currentUser.nickname,
           projectName: this.project.name,
-          url: this.invitation.url
+          url: this.invitation.url,
         })
         if (this.invitation.expireTime) {
           this.invitation.msg += this.$t('userPicker.msg.expire', {
-            expiry: this.invitation.expireTime
+            expiry: this.invitation.expireTime,
           })
-        } else {
+        }
+        else {
           this.invitation.msg += this.$t('userPicker.msg.neverExpire')
         }
       })
@@ -258,12 +170,115 @@ export default {
     copyInvitationUrl() {
       navigator.clipboard.writeText(this.invitation.msg)
       ElMessage.success({
-        message: this.$t('userPicker.msg.linkCopied')
+        message: this.$t('userPicker.msg.linkCopied'),
       })
-    }
-  }
+    },
+  },
 }
 </script>
+
+<template>
+  <div class="user-pick-dialog">
+    <el-dialog
+      :model-value="userPickerVisible"
+      width="480px"
+      top="8vh"
+      :fullscreen="isInMobile"
+      :draggable="true"
+      class="add-project-member-dialog"
+      @close="$emit('userPickerClosed')"
+    >
+      <div class="add-project-member-container">
+        <el-tabs v-model="activeTab" @tab-change="tabChanged">
+          <el-tab-pane name="userPickerTab" :label="$t('userPicker.tabSelectUser')">
+            <div class="user-picker-container">
+              <el-input
+                v-model="searchFilter.keyword"
+                class="user-search-input"
+                prefix-icon="Search"
+                :placeholder="$t('userPicker.searchPlaceholder')"
+                clearable
+                @input="searchUser"
+              />
+              <el-scrollbar class="user-list" height="400px" @end-reached="loadMoreUser">
+                <div
+                  v-for="user in allUserList"
+                  :key="user.id"
+                  class="user-row"
+                  @click="userClicked(user)"
+                  @mouseenter="hoverUserId = user.id"
+                  @mouseleave="hoverUserId = null"
+                >
+                  <div class="avatar-and-nickname">
+                    <Avatar :name="user.nickname" :src="user.avatarUrl" :size="30" />
+                    <span class="nickname">{{ user.nickname }}</span>
+                  </div>
+                  <div>
+                    <span v-if="user.id == hoverUserId">
+                      <el-icon class="action-icon">
+                        <RemoveFilled v-if="selectedUserIds.includes(user.id)" class="remove-icon" />
+                        <CirclePlusFilled v-else class="add-icon" />
+                      </el-icon>
+                    </span>
+                    <el-icon
+                      v-else
+                      :class="`action-icon ${
+                        selectedUserIds.includes(user.id) ? 'user-selected-icon' : 'user-not-selected-icon'
+                      }`"
+                    >
+                      <CircleCheck />
+                    </el-icon>
+                  </div>
+                </div>
+              </el-scrollbar>
+            </div>
+          </el-tab-pane>
+          <el-tab-pane name="shareInvitationTab" class="invitation-tab" :label="$t('userPicker.tabShare')">
+            <div>
+              <div class="invitation-type mb-2.5">
+                <el-radio-group v-model="invitation.invitationType" @change="generateInvitation">
+                  <el-radio value="DEVELOPER">
+                    {{ $t('userPicker.inviteAsDeveloper') }}
+                  </el-radio>
+                  <el-radio value="GUEST">
+                    {{ $t('userPicker.inviteAsGuest') }}
+                  </el-radio>
+                </el-radio-group>
+              </div>
+              <div class="invitation-link-row">
+                <el-input v-model="invitation.msg" type="textarea" :autosize="{ minRows: 4 }" resize="none" />
+                <div class="invitation-option btn-row">
+                  <div class="invitation-available">
+                    <div class="label">
+                      {{ $t('userPicker.invitationValidity') }}
+                    </div>
+                    <el-select
+                      v-model="invitation.validDays"
+                      size="small"
+                      value-key="value"
+                      class="validity-selector"
+                      @change="generateInvitation"
+                    >
+                      <el-option
+                        v-for="item in validDaysOptions"
+                        :key="item.value"
+                        :label="item.label"
+                        :value="item.value"
+                      />
+                    </el-select>
+                  </div>
+                  <el-button type="primary" @click="copyInvitationUrl">
+                    {{ $t('userPicker.copyLink') }}
+                  </el-button>
+                </div>
+              </div>
+            </div>
+          </el-tab-pane>
+        </el-tabs>
+      </div>
+    </el-dialog>
+  </div>
+</template>
 
 <style lang="less">
 .add-project-member-dialog {

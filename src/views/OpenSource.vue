@@ -1,65 +1,3 @@
-<template>
-  <div class="opensource-page">
-    <div class="section-outter">
-      <el-row class="section higher">
-        <el-col :xs="24" :sm="13" class="left-part">
-          <div class="title">
-            {{ $t('opensource.title') }}
-          </div>
-          <div class="content">
-            {{ $t('opensource.intro') }}
-          </div>
-          <div class="flex">
-            <el-button type="primary" plain size="large" class="start-to-use-btn smaller !mr-30px" @click="goGithub">
-              <img src="@/assets/images/github.png" class="w-24px mr-2" />
-              GitHub
-            </el-button>
-            <el-button type="primary" size="large" class="start-to-use-btn smaller" @click="goGitee">
-              <img src="@/assets/images/gitee.png" class="w-24px mr-2" />
-              Gitee</el-button
-            >
-          </div>
-        </el-col>
-        <el-col :xs="0" :sm="11" class="flex-container">
-          <img src="@/assets/images/teamwork.jpg" class="w-80%" />
-        </el-col>
-      </el-row>
-    </div>
-    <div class="section-outter">
-      <el-row type="flex" align="middle" class="section">
-        <el-col :xs="24" :sm="8">
-          <img src="@/assets/images/download.png" class="screenshot-img live" />
-        </el-col>
-        <el-col :xs="{ span: 24, offset: 0 }" :sm="{ span: 12, offset: 2 }" class="intro first-order">
-          <div class="sub-title center">{{ $t('opensource.download.title') }}</div>
-          <div class="content" v-html="$t('opensource.download.intro')" />
-          <el-button type="primary" plain size="large" class="start-to-use-btn" @click="goDownload">
-            <img src="@/assets/images/download-icon.png" class="w-20px mr-4" />
-            {{ $t('common.download') }}
-          </el-button>
-        </el-col>
-      </el-row>
-    </div>
-    <div class="section-outter">
-      <el-row type="flex" align="middle" class="section">
-        <el-col :xs="24" :sm="12" class="intro">
-          <div class="sub-title center">
-            {{ $t('opensource.demo.title') }}
-          </div>
-          <div class="content" v-html="$t('opensource.demo.intro')" />
-          <div class="content smaller" v-html="$t('opensource.demo.desc')" />
-          <el-button type="primary" plain size="large" class="start-to-use-btn" icon="Monitor" @click="goDemo">
-            {{ $t('opensource.demo.btnLable') }}
-          </el-button>
-        </el-col>
-        <el-col :xs="{ span: 24, offset: 0 }" :sm="{ span: 11, offset: 1 }">
-          <img src="@/assets/images/demo-site.jpg" class="screenshot-img live" />
-        </el-col>
-      </el-row>
-    </div>
-  </div>
-</template>
-
 <script>
 export default {
   name: 'OpenSource',
@@ -81,10 +19,74 @@ export default {
     },
     goDemo() {
       window.open('https://demo.gogoscrum.com/login', '_blank')
-    }
-  }
+    },
+  },
 }
 </script>
+
+<template>
+  <div class="opensource-page">
+    <div class="section-outter">
+      <el-row class="section higher">
+        <el-col :xs="24" :sm="13" class="left-part">
+          <div class="title">
+            {{ $t('opensource.title') }}
+          </div>
+          <div class="content">
+            {{ $t('opensource.intro') }}
+          </div>
+          <div class="flex">
+            <el-button type="primary" plain size="large" class="start-to-use-btn smaller !mr-30px" @click="goGithub">
+              <img src="@/assets/images/github.png" class="w-24px mr-2">
+              GitHub
+            </el-button>
+            <el-button type="primary" size="large" class="start-to-use-btn smaller" @click="goGitee">
+              <img src="@/assets/images/gitee.png" class="w-24px mr-2">
+              Gitee
+            </el-button>
+          </div>
+        </el-col>
+        <el-col :xs="0" :sm="11" class="flex-container">
+          <img src="@/assets/images/teamwork.jpg" class="w-80%">
+        </el-col>
+      </el-row>
+    </div>
+    <div class="section-outter">
+      <el-row type="flex" align="middle" class="section">
+        <el-col :xs="24" :sm="8">
+          <img src="@/assets/images/download.png" class="screenshot-img live">
+        </el-col>
+        <el-col :xs="{ span: 24, offset: 0 }" :sm="{ span: 12, offset: 2 }" class="intro first-order">
+          <div class="sub-title center">
+            {{ $t('opensource.download.title') }}
+          </div>
+          <div class="content" v-html="$t('opensource.download.intro')" />
+          <el-button type="primary" plain size="large" class="start-to-use-btn" @click="goDownload">
+            <img src="@/assets/images/download-icon.png" class="w-20px mr-4">
+            {{ $t('common.download') }}
+          </el-button>
+        </el-col>
+      </el-row>
+    </div>
+    <div class="section-outter">
+      <el-row type="flex" align="middle" class="section">
+        <el-col :xs="24" :sm="12" class="intro">
+          <div class="sub-title center">
+            {{ $t('opensource.demo.title') }}
+          </div>
+          <div class="content" v-html="$t('opensource.demo.intro')" />
+          <div class="content smaller" v-html="$t('opensource.demo.desc')" />
+          <el-button type="primary" plain size="large" class="start-to-use-btn" icon="Monitor" @click="goDemo">
+            {{ $t('opensource.demo.btnLable') }}
+          </el-button>
+        </el-col>
+        <el-col :xs="{ span: 24, offset: 0 }" :sm="{ span: 11, offset: 1 }">
+          <img src="@/assets/images/demo-site.jpg" class="screenshot-img live">
+        </el-col>
+      </el-row>
+    </div>
+  </div>
+</template>
 
 <style lang="less" scoped>
 .opensource-page {

@@ -31,7 +31,6 @@ gogoscrum是轻量级敏捷项目管理工具，遵循Scrum敏捷实践，为敏
 
 ## 页面截图
 
-
 彩色贴纸风格看板
 
 <img src="https://gogoscrum.oss-cn-hangzhou.aliyuncs.com/materials/white-board-sticky-notes.png" width="680">
@@ -91,7 +90,6 @@ gogoscrum是轻量级敏捷项目管理工具，遵循Scrum敏捷实践，为敏
 测试报告
 
 <img src="https://gogoscrum.oss-cn-hangzhou.aliyuncs.com/materials/test-report-details.png" width="680">
-
 
 ## 技术栈
 

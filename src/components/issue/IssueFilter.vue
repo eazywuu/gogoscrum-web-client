@@ -1,96 +1,16 @@
-<template>
-  <div class="board-issue-filter-container">
-    <el-popover
-      ref="filterPopover"
-      placement="bottom"
-      :teleported="false"
-      popper-class="issue-filter-popover"
-      @show="onShow"
-      width="280"
-      trigger="click">
-      <template #reference>
-        <div class="filter-container" :title="$t('baseLayout.header.filter')">
-          <el-badge v-if="filterCount" :is-dot="true" class="filter-count" type="primary">
-            <i :class="`iconfont icon-filter ${filterActive ? 'active' : ''}`"></i>
-          </el-badge>
-          <i v-else :class="`iconfont icon-filter ${filterActive ? 'active' : ''}`"></i>
-        </div>
-      </template>
-
-      <div>
-        <div class="filter-menu-item clickable" @click="viewMineOnly">
-          <div class="flex items-center">
-            <span class="prefix-icon iconfont icon-peoplelist" />
-            {{ $t('baseLayout.header.filterPopover.mineOnly') }}
-          </div>
-        </div>
-        <div :class="`filter-menu-item clickable ${filter.dueTimePast ? 'active' : ''}`" @click="toggleViewDueTimePast">
-          <div class="flex items-center">
-            <el-icon class="prefix-icon"><Timer /></el-icon>
-            {{ $t('baseLayout.header.filterPopover.dueTimePast') }}
-          </div>
-          <el-icon v-if="filter.dueTimePast"><Check /></el-icon>
-        </div>
-        <el-divider></el-divider>
-        <el-form :model="filter" label-position="top" class="filter-form">
-          <el-form-item :label="$t('issueEdit.issueType')">
-            <issue-type-selector
-              v-model="filter.types"
-              :multiple="true"
-              :clearable="true"
-              :teleported="false"
-              @change="filterChanged"></issue-type-selector>
-          </el-form-item>
-          <el-form-item :label="$t('issueEdit.priority')">
-            <priority-selector
-              v-model="filter.priorities"
-              :multiple="true"
-              :clearable="true"
-              :teleported="false"
-              @change="filterChanged"></priority-selector>
-          </el-form-item>
-          <el-form-item :label="$t('issueEdit.tag')">
-            <tag-selector
-              v-model="filter.tags"
-              :tags="tags"
-              :multiple="true"
-              :clearable="true"
-              :teleported="false"
-              @change="filterChanged"></tag-selector>
-          </el-form-item>
-          <el-form-item :label="$t('issueEdit.assignee')">
-            <member-selector
-              v-model="filter.assignees"
-              :members="project.projectMembers"
-              :multiple="true"
-              :clearable="true"
-              :teleported="false"
-              @change="filterChanged"></member-selector>
-          </el-form-item>
-        </el-form>
-        <div class="reset-filter-row">
-          <el-button type="danger" plain :disabled="!filterActive" @click="resetFilter">{{
-            $t('baseLayout.header.filterPopover.clear')
-          }}</el-button>
-        </div>
-      </div>
-    </el-popover>
-  </div>
-</template>
-
 <script>
-import IssueTypeSelector from '@/components/common/IssueTypeSelector.vue'
-import PrioritySelector from '@/components/common/PrioritySelector.vue'
-import MemberSelector from '@/components/common/MemberSelector.vue'
-import TagSelector from '@/components/common/TagSelector.vue'
 import { tagApi } from '@/api/tag.js'
+import IssueTypeSelector from '@/components/common/IssueTypeSelector.vue'
+import MemberSelector from '@/components/common/MemberSelector.vue'
+import PrioritySelector from '@/components/common/PrioritySelector.vue'
+import TagSelector from '@/components/common/TagSelector.vue'
 
 export default {
   components: {
     IssueTypeSelector,
     PrioritySelector,
     MemberSelector,
-    TagSelector
+    TagSelector,
   },
   props: {
     modelValue: {
@@ -101,27 +21,16 @@ export default {
           types: [],
           priorities: [],
           assignees: [],
-          tags: []
+          tags: [],
         }
-      }
+      },
     },
     project: {
       type: Object,
       default: () => {
         return {}
-      }
-    }
-  },
-  watch: {
-    project: {
-      handler: function (newValue, oldValue) {
-        if (newValue.id !== oldValue.id) {
-          this.clearFilter()
-          this.tagLoaded = false
-        }
       },
-      deep: true
-    }
+    },
   },
   emits: ['update:modelValue', 'change'],
   data() {
@@ -134,19 +43,19 @@ export default {
         types: [],
         priorities: [],
         assignees: [],
-        tags: []
-      }
+        tags: [],
+      },
     }
   },
   computed: {
     filterActive() {
       return (
-        this.filter &&
-        (this.filter.dueTimePast ||
-          this.filter.types.length ||
-          this.filter.assignees.length ||
-          this.filter.priorities.length ||
-          this.filter.tags.length)
+        this.filter
+        && (this.filter.dueTimePast
+          || this.filter.types.length
+          || this.filter.assignees.length
+          || this.filter.priorities.length
+          || this.filter.tags.length)
       )
     },
     filterCount() {
@@ -168,7 +77,18 @@ export default {
         count++
       }
       return count
-    }
+    },
+  },
+  watch: {
+    project: {
+      handler(newValue, oldValue) {
+        if (newValue.id !== oldValue.id) {
+          this.clearFilter()
+          this.tagLoaded = false
+        }
+      },
+      deep: true,
+    },
   },
   mounted() {
     this.filter = JSON.parse(JSON.stringify(this.modelValue))
@@ -201,7 +121,7 @@ export default {
         types: [],
         priorities: [],
         assignees: [],
-        tags: []
+        tags: [],
       }
     },
     resetFilter() {
@@ -215,10 +135,101 @@ export default {
     filterChanged() {
       this.$emit('update:modelValue', this.filter)
       this.$emit('change', this.filter)
-    }
-  }
+    },
+  },
 }
 </script>
+
+<template>
+  <div class="board-issue-filter-container">
+    <el-popover
+      ref="filterPopover"
+      placement="bottom"
+      :teleported="false"
+      popper-class="issue-filter-popover"
+      width="280"
+      trigger="click"
+      @show="onShow"
+    >
+      <template #reference>
+        <div class="filter-container" :title="$t('baseLayout.header.filter')">
+          <el-badge v-if="filterCount" :is-dot="true" class="filter-count" type="primary">
+            <i :class="`iconfont icon-filter ${filterActive ? 'active' : ''}`" />
+          </el-badge>
+          <i v-else :class="`iconfont icon-filter ${filterActive ? 'active' : ''}`" />
+        </div>
+      </template>
+
+      <div>
+        <div class="filter-menu-item clickable" @click="viewMineOnly">
+          <div class="flex items-center">
+            <span class="prefix-icon iconfont icon-peoplelist" />
+            {{ $t('baseLayout.header.filterPopover.mineOnly') }}
+          </div>
+        </div>
+        <div :class="`filter-menu-item clickable ${filter.dueTimePast ? 'active' : ''}`" @click="toggleViewDueTimePast">
+          <div class="flex items-center">
+            <el-icon class="prefix-icon">
+              <Timer />
+            </el-icon>
+            {{ $t('baseLayout.header.filterPopover.dueTimePast') }}
+          </div>
+          <el-icon v-if="filter.dueTimePast">
+            <Check />
+          </el-icon>
+        </div>
+        <el-divider />
+        <el-form :model="filter" label-position="top" class="filter-form">
+          <el-form-item :label="$t('issueEdit.issueType')">
+            <IssueTypeSelector
+              v-model="filter.types"
+              :multiple="true"
+              :clearable="true"
+              :teleported="false"
+              @change="filterChanged"
+            />
+          </el-form-item>
+          <el-form-item :label="$t('issueEdit.priority')">
+            <PrioritySelector
+              v-model="filter.priorities"
+              :multiple="true"
+              :clearable="true"
+              :teleported="false"
+              @change="filterChanged"
+            />
+          </el-form-item>
+          <el-form-item :label="$t('issueEdit.tag')">
+            <TagSelector
+              v-model="filter.tags"
+              :tags="tags"
+              :multiple="true"
+              :clearable="true"
+              :teleported="false"
+              @change="filterChanged"
+            />
+          </el-form-item>
+          <el-form-item :label="$t('issueEdit.assignee')">
+            <MemberSelector
+              v-model="filter.assignees"
+              :members="project.projectMembers"
+              :multiple="true"
+              :clearable="true"
+              :teleported="false"
+              @change="filterChanged"
+            />
+          </el-form-item>
+        </el-form>
+        <div class="reset-filter-row">
+          <el-button type="danger" plain :disabled="!filterActive" @click="resetFilter">
+            {{
+              $t('baseLayout.header.filterPopover.clear')
+            }}
+          </el-button>
+        </div>
+      </div>
+    </el-popover>
+  </div>
+</template>
 
 <style lang="less">
 .board-issue-filter-container {

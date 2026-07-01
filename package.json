@@ -7,13 +7,15 @@
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview",
-    "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs --fix --ignore-path .gitignore",
+    "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs --fix --ignore-pattern .gitignore",
+    "lint:fix": "eslint --fix",
     "docker": "vite build --mode docker && rm -r ../gogoscrum-docker/gogoscrum-web-client/dist && cp -r dist/ ../gogoscrum-docker/gogoscrum-web-client/dist",
     "test": "vite build --mode docker && ssh root@47.99.45.135 'rm -Rf /root/gogoscrum-test-docker/gogoscrum-web-client/dist/*' && rsync -rvhe ssh dist root@47.99.45.135:/root/gogoscrum-test-docker/gogoscrum-web-client",
     "demo": "vite build --mode docker && ssh root@47.99.45.135 'rm -Rf /root/gogoscrum-demo-docker/gogoscrum-web-client/dist/*' && rsync -rvhe ssh dist root@47.99.45.135:/root/gogoscrum-demo-docker/gogoscrum-web-client",
     "stage": "vite build --mode docker && ssh root@47.96.191.34 'rm -Rf /root/gogoscrum-stage-docker/gogoscrum-web-client/dist/*' && rsync -rvhe ssh dist root@47.96.191.34:/root/gogoscrum-stage-docker/gogoscrum-web-client"
   },
   "dependencies": {
+    "@antfu/eslint-config": "^4.12.0",
     "@element-plus/icons-vue": "2.3.2",
     "@tinymce/tinymce-vue": "6.2.0",
     "axios": "1.13.2",
@@ -40,6 +42,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "5.2.3",
+    "eslint": "^9.15.0",
     "less": "4.3.0",
     "prettier": "3.5.3",
     "serve-static": "1.16.2",

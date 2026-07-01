@@ -1,214 +1,14 @@
-<template>
-  <div class="test-plan-item-list">
-    <div v-if="!hideFilter" class="filter-row">
-      <div class="left-part">
-        <el-button
-          :disabled="!project.isDeveloper"
-          text
-          type="primary"
-          @click="toggleCasePicker"
-          icon="Link"
-          class="text-icon-btn"
-          >{{ $t('test.plan.items.add') }}</el-button
-        >
-        <el-button
-          :disabled="!project.isDeveloper || !planItems.length"
-          text
-          type="primary"
-          @click="startRun"
-          icon="VideoPlay"
-          class="text-icon-btn"
-          >{{ runningCaseIndex ? $t('test.plan.items.continueRun') : $t('test.plan.items.startRun') }}</el-button
-        >
-      </div>
-      <TestPlanStatistics :testPlan="testPlan" />
-      <div class="right-part">
-        <div class="summary-info">
-          <el-icon v-if="loading" class="is-loading refresh-btn">
-            <Loading />
-          </el-icon>
-          <el-icon v-else @click="loadPlanItems" class="refresh-btn">
-            <Refresh />
-          </el-icon>
-          <span class="item-count">{{
-            filter.keyword
-              ? $t('common.filter.matchedResults', { count: totalElements })
-              : $t('test.case.list.filter.totalElements', { count: totalElements })
-          }}</span>
-        </div>
-        <el-form-item class="mb-0!">
-          <el-input
-            class="search-input"
-            v-model="filter.keyword"
-            clearable
-            prefix-icon="Search"
-            :placeholder="$t('test.case.list.filter.search')"
-            @input="keywordChanged"></el-input>
-        </el-form-item>
-      </div>
-    </div>
-    <div class="main">
-      <el-table
-        ref="testCaseList"
-        :data="planItems"
-        v-loading="loading"
-        row-class-name="test-case-row clickable"
-        :show-header="true"
-        @row-click="itemClicked"
-        @sort-change="sortChange">
-        <el-table-column
-          :label="$t('test.case.list.header.code')"
-          prop="testCase.code"
-          sortable="custom"
-          width="100"
-          align="center">
-          <template #default="scope">
-            <div class="flex items-center">
-              <el-icon v-if="runningCaseId === scope.row.testCase.id" class="cursor-arrow mr-4px"
-                ><CaretRight
-              /></el-icon>
-              <el-tag
-                :type="runningCaseId === scope.row.testCase.id ? 'success' : 'info'"
-                :class="{ 'ml-18px': runningCaseId !== scope.row.testCase.id }">
-                TC-{{ scope.row.testCase.code }}</el-tag
-              >
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column
-          :label="$t('test.case.list.header.name')"
-          prop="testCase.details.name"
-          sortable="custom"
-          min-width="120">
-          <template #default="scope">
-            <span
-              class="case-name"
-              :class="{ highlight: runningCaseId === scope.row.testCase.id }"
-              v-html="scope.row['testCase.details.nameHighlightLabel'] || scope.row.testCase.details.name" />
-          </template>
-        </el-table-column>
-        <el-table-column
-          :label="$t('test.case.list.header.type')"
-          prop="testCase.details.type"
-          sortable="custom"
-          min-width="40">
-          <template #default="scope">
-            <span v-if="scope.row.testCase.details.type">
-              {{ $t(`testTypes.${scope.row.testCase.details.type}`) }}
-            </span>
-          </template>
-        </el-table-column>
-        <el-table-column
-          :label="$t('test.case.list.header.priority')"
-          prop="testCase.details.priority"
-          sortable="custom"
-          min-width="30">
-          <template #default="scope">
-            <div v-if="scope.row.testCase.details.priority" class="flex">
-              <PriorityIcon :priority="scope.row.testCase.details.priority" showLabel />
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column
-          :label="$t('test.case.list.header.latestRunStatus')"
-          prop="latestRun.status"
-          sortable="custom"
-          min-width="30"
-          class-name="run-status-column">
-          <template #default="scope">
-            <el-tooltip
-              v-if="scope.row.latestRun"
-              :content="
-                $t('test.case.list.table.latestRunTip', {
-                  nickname: scope.row.latestRun.createdBy.nickname,
-                  latestRunTime: scope.row.latestRun.createdTimeFormatted
-                })
-              "
-              placement="left">
-              <TestRunStatusIcon :status="scope.row.latestRun.status" />
-            </el-tooltip>
-          </template>
-        </el-table-column>
-        <el-table-column
-          v-if="project.isDeveloper && !readonly"
-          :label="$t('common.actions')"
-          width="80"
-          align="center">
-          <template #default="scope">
-            <el-dropdown trigger="click" placement="bottom">
-              <div class="more-action-icon" @click.stop>
-                <el-icon><MoreFilled /></el-icon>
-              </div>
-              <template #dropdown>
-                <el-dropdown-menu>
-                  <el-dropdown-item icon="VideoPlay" @click.native="runCase(scope.$index, scope.row, true)">{{
-                    $t('test.plan.items.newRun')
-                  }}</el-dropdown-item>
-                  <el-dropdown-item icon="ZoomIn" @click.native="showCaseDetails(scope.row)">{{
-                    $t('test.plan.items.caseDetails')
-                  }}</el-dropdown-item>
-                  <el-dropdown-item icon="Delete" @click.native="deleteItem(scope.$index, scope.row)">{{
-                    $t('common.unlink')
-                  }}</el-dropdown-item>
-                </el-dropdown-menu>
-              </template>
-            </el-dropdown>
-          </template>
-        </el-table-column>
-        <template v-slot:empty>
-          <el-empty :image-size="80" :description="$t('test.plan.items.emptyMsg')">
-            <el-button type="primary" icon="Plus" size="default" @click="toggleCasePicker">{{
-              $t('test.plan.items.add')
-            }}</el-button>
-          </el-empty>
-        </template>
-      </el-table>
-      <div class="table-footer">
-        <el-pagination
-          :current-page="filter.page"
-          :page-count="totalPages"
-          size="small"
-          :page-sizes="[10, 15, 20, 25, 50]"
-          :default-page-size="filter.pageSize"
-          :hide-on-single-page="filter.pageSize <= 10"
-          background
-          layout="prev, pager, next, sizes"
-          @current-change="pageChanged"
-          @size-change="pageSizeChanged">
-        </el-pagination>
-      </div>
-    </div>
-  </div>
-  <TestCasePicker
-    v-if="casePickerVisible"
-    :selectedCaseIds="selectedCaseIds"
-    @caseSelected="handleCaseSelected"
-    @casePickerClosed="toggleCasePicker" />
-  <TestRunEdit
-    v-if="caseRunEditVisible"
-    :test-case-id="runningCaseId"
-    :test-case-index="runningCaseIndex"
-    :test-plan-id="testPlanId"
-    :test-run-id="latestRunId"
-    :total-size="totalElements"
-    @prevTestRun="handlePrevCase"
-    @nextTestRun="handleNextCase"
-    @testRunSaved="handleTestRunSaved"
-    @testRunDeleted="handleTestRunDeleted"
-    @testRunClosed="hideTestRun" />
-</template>
-
 <script>
-import Avatar from '@/components/common/Avatar.vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { testPlanApi } from '@/api/testing.js'
+import Avatar from '@/components/common/Avatar.vue'
+import PriorityIcon from '@/components/common/PriorityIcon.vue'
+import TestRunStatusIcon from '@/components/testing/TestRunStatusIcon.vue'
 import highlight from '@/utils/highlight.js'
 import utils from '@/utils/util.js'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import PriorityIcon from '@/components/common/PriorityIcon.vue'
 import TestCasePicker from './TestCasePicker.vue'
-import TestRunEdit from './TestRunEdit.vue'
-import TestRunStatusIcon from '@/components/testing/TestRunStatusIcon.vue'
 import TestPlanStatistics from './TestPlanStatistics.vue'
+import TestRunEdit from './TestRunEdit.vue'
 
 export default {
   name: 'TestPlanItemList',
@@ -218,27 +18,27 @@ export default {
     TestCasePicker,
     TestRunEdit,
     TestRunStatusIcon,
-    TestPlanStatistics
+    TestPlanStatistics,
   },
-  emits: ['itemChanged'],
   props: {
     testPlanId: {
       type: String,
-      default: null
+      default: null,
     },
     hideFilter: {
       type: Boolean,
-      default: false
+      default: false,
     },
     testPlan: {
       type: Object,
-      default: () => ({})
+      default: () => ({}),
     },
     readonly: {
       type: Boolean,
-      default: false
-    }
+      default: false,
+    },
   },
+  emits: ['itemChanged'],
   data() {
     return {
       project: {},
@@ -248,7 +48,7 @@ export default {
         keyword: null,
         orders: [],
         page: 1,
-        pageSize: this.$store.get('testPlanItemListPageSize') || 10
+        pageSize: this.$store.get('testPlanItemListPageSize') || 10,
       },
       totalElements: 0,
       totalPages: 0,
@@ -258,7 +58,7 @@ export default {
       caseRunEditVisible: false,
       runningCaseId: null,
       runningCaseIndex: 0,
-      latestRunId: null
+      latestRunId: null,
     }
   },
   computed: {},
@@ -279,7 +79,7 @@ export default {
               res.data.results,
               this.filter.keyword,
               'testCase.code',
-              'testCase.details.name'
+              'testCase.details.name',
             )
 
             this.planItems.forEach((item) => {
@@ -291,7 +91,8 @@ export default {
 
             if (this.totalElements > 0) {
               this.loadAllPlanCaseIds()
-            } else {
+            }
+            else {
               this.selectedCaseIds = []
             }
 
@@ -318,7 +119,7 @@ export default {
       if (event.prop && event.order) {
         this.filter.orders.push({
           property: event.prop,
-          direction: event.order === 'ascending' ? 'ASC' : 'DESC'
+          direction: event.order === 'ascending' ? 'ASC' : 'DESC',
         })
       }
       this.filter.page = 1
@@ -330,7 +131,7 @@ export default {
       this.filter.page = 1
       this.loadPlanItems()
     },
-    pageChanged: function (page) {
+    pageChanged(page) {
       this.filter.page = page
       this.loadPlanItems()
     },
@@ -389,7 +190,8 @@ export default {
         this.loadPlanItems().then(() => {
           this.runCaseByIndexInPage(indexInPage)
         })
-      } else {
+      }
+      else {
         this.runCaseByIndexInPage(indexInPage)
       }
     },
@@ -399,7 +201,8 @@ export default {
       this.runningCaseId = itemToRun.testCase.id
       if (forceNewRun) {
         this.latestRunId = null
-      } else {
+      }
+      else {
         this.latestRunId = itemToRun.latestRun?.id || null
       }
     },
@@ -417,15 +220,15 @@ export default {
         {
           type: 'warning',
           dangerouslyUseHTMLString: true,
-          draggable: true
-        }
+          draggable: true,
+        },
       )
         .then(() => {
           testPlanApi.deletePlanItem(this.testPlanId, row.id).then((response) => {
             this.planItems.splice(index, 1)
             this.totalElements--
             ElMessage.success(this.$t('test.plan.items.msg.delSuccess'))
-            this.selectedCaseIds = this.selectedCaseIds.filter((id) => id !== row.testCase.id)
+            this.selectedCaseIds = this.selectedCaseIds.filter(id => id !== row.testCase.id)
             this.$emit('itemChanged')
           })
         })
@@ -447,7 +250,7 @@ export default {
     },
     handleCaseSelected(selectedCases) {
       if (selectedCases?.length > 0) {
-        const caseIds = selectedCases.map((c) => c.id)
+        const caseIds = selectedCases.map(c => c.id)
         testPlanApi.createPlanItems(this.testPlanId, caseIds).then(() => {
           ElMessage.success(this.$t('test.plan.items.msg.addSuccess'))
           this.loadPlanItems()
@@ -455,10 +258,233 @@ export default {
         })
       }
       this.toggleCasePicker()
-    }
-  }
+    },
+  },
 }
 </script>
+
+<template>
+  <div class="test-plan-item-list">
+    <div v-if="!hideFilter" class="filter-row">
+      <div class="left-part">
+        <el-button
+          :disabled="!project.isDeveloper"
+          text
+          type="primary"
+          icon="Link"
+          class="text-icon-btn"
+          @click="toggleCasePicker"
+        >
+          {{ $t('test.plan.items.add') }}
+        </el-button>
+        <el-button
+          :disabled="!project.isDeveloper || !planItems.length"
+          text
+          type="primary"
+          icon="VideoPlay"
+          class="text-icon-btn"
+          @click="startRun"
+        >
+          {{ runningCaseIndex ? $t('test.plan.items.continueRun') : $t('test.plan.items.startRun') }}
+        </el-button>
+      </div>
+      <TestPlanStatistics :test-plan="testPlan" />
+      <div class="right-part">
+        <div class="summary-info">
+          <el-icon v-if="loading" class="is-loading refresh-btn">
+            <Loading />
+          </el-icon>
+          <el-icon v-else class="refresh-btn" @click="loadPlanItems">
+            <Refresh />
+          </el-icon>
+          <span class="item-count">{{
+            filter.keyword
+              ? $t('common.filter.matchedResults', { count: totalElements })
+              : $t('test.case.list.filter.totalElements', { count: totalElements })
+          }}</span>
+        </div>
+        <el-form-item class="mb-0!">
+          <el-input
+            v-model="filter.keyword"
+            class="search-input"
+            clearable
+            prefix-icon="Search"
+            :placeholder="$t('test.case.list.filter.search')"
+            @input="keywordChanged"
+          />
+        </el-form-item>
+      </div>
+    </div>
+    <div class="main">
+      <el-table
+        ref="testCaseList"
+        v-loading="loading"
+        :data="planItems"
+        row-class-name="test-case-row clickable"
+        :show-header="true"
+        @row-click="itemClicked"
+        @sort-change="sortChange"
+      >
+        <el-table-column
+          :label="$t('test.case.list.header.code')"
+          prop="testCase.code"
+          sortable="custom"
+          width="100"
+          align="center"
+        >
+          <template #default="scope">
+            <div class="flex items-center">
+              <el-icon v-if="runningCaseId === scope.row.testCase.id" class="cursor-arrow mr-4px">
+                <CaretRight />
+              </el-icon>
+              <el-tag
+                :type="runningCaseId === scope.row.testCase.id ? 'success' : 'info'"
+                :class="{ 'ml-18px': runningCaseId !== scope.row.testCase.id }"
+              >
+                TC-{{ scope.row.testCase.code }}
+              </el-tag>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column
+          :label="$t('test.case.list.header.name')"
+          prop="testCase.details.name"
+          sortable="custom"
+          min-width="120"
+        >
+          <template #default="scope">
+            <span
+              class="case-name"
+              :class="{ highlight: runningCaseId === scope.row.testCase.id }"
+              v-html="scope.row['testCase.details.nameHighlightLabel'] || scope.row.testCase.details.name"
+            />
+          </template>
+        </el-table-column>
+        <el-table-column
+          :label="$t('test.case.list.header.type')"
+          prop="testCase.details.type"
+          sortable="custom"
+          min-width="40"
+        >
+          <template #default="scope">
+            <span v-if="scope.row.testCase.details.type">
+              {{ $t(`testTypes.${scope.row.testCase.details.type}`) }}
+            </span>
+          </template>
+        </el-table-column>
+        <el-table-column
+          :label="$t('test.case.list.header.priority')"
+          prop="testCase.details.priority"
+          sortable="custom"
+          min-width="30"
+        >
+          <template #default="scope">
+            <div v-if="scope.row.testCase.details.priority" class="flex">
+              <PriorityIcon :priority="scope.row.testCase.details.priority" show-label />
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column
+          :label="$t('test.case.list.header.latestRunStatus')"
+          prop="latestRun.status"
+          sortable="custom"
+          min-width="30"
+          class-name="run-status-column"
+        >
+          <template #default="scope">
+            <el-tooltip
+              v-if="scope.row.latestRun"
+              :content="
+                $t('test.case.list.table.latestRunTip', {
+                  nickname: scope.row.latestRun.createdBy.nickname,
+                  latestRunTime: scope.row.latestRun.createdTimeFormatted,
+                })
+              "
+              placement="left"
+            >
+              <TestRunStatusIcon :status="scope.row.latestRun.status" />
+            </el-tooltip>
+          </template>
+        </el-table-column>
+        <el-table-column
+          v-if="project.isDeveloper && !readonly"
+          :label="$t('common.actions')"
+          width="80"
+          align="center"
+        >
+          <template #default="scope">
+            <el-dropdown trigger="click" placement="bottom">
+              <div class="more-action-icon" @click.stop>
+                <el-icon><MoreFilled /></el-icon>
+              </div>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item icon="VideoPlay" @click.native="runCase(scope.$index, scope.row, true)">
+                    {{
+                      $t('test.plan.items.newRun')
+                    }}
+                  </el-dropdown-item>
+                  <el-dropdown-item icon="ZoomIn" @click.native="showCaseDetails(scope.row)">
+                    {{
+                      $t('test.plan.items.caseDetails')
+                    }}
+                  </el-dropdown-item>
+                  <el-dropdown-item icon="Delete" @click.native="deleteItem(scope.$index, scope.row)">
+                    {{
+                      $t('common.unlink')
+                    }}
+                  </el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+          </template>
+        </el-table-column>
+        <template #empty>
+          <el-empty :image-size="80" :description="$t('test.plan.items.emptyMsg')">
+            <el-button type="primary" icon="Plus" size="default" @click="toggleCasePicker">
+              {{
+                $t('test.plan.items.add')
+              }}
+            </el-button>
+          </el-empty>
+        </template>
+      </el-table>
+      <div class="table-footer">
+        <el-pagination
+          :current-page="filter.page"
+          :page-count="totalPages"
+          size="small"
+          :page-sizes="[10, 15, 20, 25, 50]"
+          :default-page-size="filter.pageSize"
+          :hide-on-single-page="filter.pageSize <= 10"
+          background
+          layout="prev, pager, next, sizes"
+          @current-change="pageChanged"
+          @size-change="pageSizeChanged"
+        />
+      </div>
+    </div>
+  </div>
+  <TestCasePicker
+    v-if="casePickerVisible"
+    :selected-case-ids="selectedCaseIds"
+    @case-selected="handleCaseSelected"
+    @case-picker-closed="toggleCasePicker"
+  />
+  <TestRunEdit
+    v-if="caseRunEditVisible"
+    :test-case-id="runningCaseId"
+    :test-case-index="runningCaseIndex"
+    :test-plan-id="testPlanId"
+    :test-run-id="latestRunId"
+    :total-size="totalElements"
+    @prev-test-run="handlePrevCase"
+    @next-test-run="handleNextCase"
+    @test-run-saved="handleTestRunSaved"
+    @test-run-deleted="handleTestRunDeleted"
+    @test-run-closed="hideTestRun"
+  />
+</template>
 
 <style lang="less">
 .test-plan-item-list {

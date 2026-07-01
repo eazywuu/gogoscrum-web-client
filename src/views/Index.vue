@@ -1,3 +1,46 @@
+<script>
+import utils from '@/utils/util.js'
+// import LanguageSelector from '@/components/common/LanguageSelector.vue'
+export default {
+  name: 'Homepage',
+  components: {
+    // LanguageSelector
+  },
+  data() {
+    return {
+      lang: localStorage.locale || utils.getLang(),
+      // isInMobile: utils.isInMobile()
+    }
+  },
+  created() {
+    if (this.lang !== 'cn') {
+      utils.changeMetaForI18n()
+    }
+  },
+  mounted() {
+    if (this.$store.get('user')) {
+      const user = this.$store.get('user')
+      let lastBoard = this.$store.get(`lastBoard-${user.id}`)
+      if (!lastBoard) {
+        this.$router.push({ name: 'MyProjects' })
+      }
+      else {
+        const { projectId, sprintId } = lastBoard
+        this.$router.push({
+          name: 'Board',
+          params: { projectId, sprintId },
+        })
+      }
+    }
+  },
+  methods: {
+    login() {
+      this.$router.push({ name: 'Login' })
+    },
+  },
+}
+</script>
+
 <template>
   <div class="page homepage">
     <div class="section-outter">
@@ -9,24 +52,28 @@
           <div class="content">
             {{ $t('homepage.intro') }}
           </div>
-          <el-button type="primary" size="large" class="start-to-use-btn" @click="login">{{
-            $t('homepage.start')
-          }}</el-button>
+          <el-button type="primary" size="large" class="start-to-use-btn" @click="login">
+            {{
+              $t('homepage.start')
+            }}
+          </el-button>
         </el-col>
         <el-col :xs="0" :sm="11" class="flex-container">
-          <img src="/teamwork.svg" class="main-img !w-70% mb-40px ml-30px" />
+          <img src="/teamwork.svg" class="main-img !w-70% mb-40px ml-30px">
         </el-col>
       </el-row>
     </div>
     <div class="section-outter">
       <el-row class="section wide">
         <el-col :span="24">
-          <div class="sub-title">{{ $t('homepage.board.title') }}</div>
+          <div class="sub-title">
+            {{ $t('homepage.board.title') }}
+          </div>
           <div class="content">
             {{ $t('homepage.board.intro') }}
           </div>
           <div class="laptop-frame">
-            <img :src="`/${lang}/board-sticky-notes.png`" class="board-screenshot" />
+            <img :src="`/${lang}/board-sticky-notes.png`" class="board-screenshot">
           </div>
         </el-col>
       </el-row>
@@ -34,10 +81,12 @@
     <div class="section-outter stripped">
       <el-row type="flex" align="middle" class="section">
         <el-col :xs="24" :sm="12">
-          <img :src="`/${lang}/issue.png`" class="screenshot-img live" />
+          <img :src="`/${lang}/issue.png`" class="screenshot-img live">
         </el-col>
         <el-col :xs="{ span: 24, offset: 0 }" :sm="{ span: 10, offset: 2 }" class="intro first-order">
-          <div class="sub-title center">{{ $t('homepage.issue.title') }}</div>
+          <div class="sub-title center">
+            {{ $t('homepage.issue.title') }}
+          </div>
           <div class="content">
             {{ $t('homepage.issue.intro') }}
           </div>
@@ -55,17 +104,19 @@
           </div>
         </el-col>
         <el-col :xs="{ span: 24, offset: 0 }" :sm="{ span: 17, offset: 1 }">
-          <img :src="`/${lang}/backlog.png`" class="screenshot-img live" />
+          <img :src="`/${lang}/backlog.png`" class="screenshot-img live">
         </el-col>
       </el-row>
     </div>
     <div class="section-outter stripped">
       <el-row type="flex" align="middle" class="section">
         <el-col :xs="24" :sm="17">
-          <img :src="`/${lang}/files.png`" class="screenshot-img live" />
+          <img :src="`/${lang}/files.png`" class="screenshot-img live">
         </el-col>
         <el-col :xs="{ span: 24, offset: 0 }" :sm="{ span: 6, offset: 1 }" class="intro first-order">
-          <div class="sub-title center">{{ $t('homepage.file.title') }}</div>
+          <div class="sub-title center">
+            {{ $t('homepage.file.title') }}
+          </div>
           <div class="content">
             {{ $t('homepage.file.intro') }}
           </div>
@@ -83,17 +134,19 @@
           </div>
         </el-col>
         <el-col :xs="{ span: 24, offset: 0 }" :sm="{ span: 17, offset: 1 }">
-          <img :src="`/${lang}/documents.png`" class="screenshot-img live" />
+          <img :src="`/${lang}/documents.png`" class="screenshot-img live">
         </el-col>
       </el-row>
     </div>
     <div class="section-outter stripped">
       <el-row type="flex" align="middle" class="section">
         <el-col :xs="24" :sm="17">
-          <img :src="`/${lang}/burndown.png`" class="screenshot-img live" />
+          <img :src="`/${lang}/burndown.png`" class="screenshot-img live">
         </el-col>
         <el-col :xs="{ span: 24, offset: 0 }" :sm="{ span: 6, offset: 1 }" class="intro first-order">
-          <div class="sub-title center">{{ $t('homepage.chart.title') }}</div>
+          <div class="sub-title center">
+            {{ $t('homepage.chart.title') }}
+          </div>
           <div class="content">
             {{ $t('homepage.chart.intro') }}
           </div>
@@ -103,60 +156,24 @@
     <div class="section-outter">
       <el-row type="flex" justify="center" align="middle" class="section higher">
         <div :span="24" class="intro">
-          <div class="title">{{ $t('homepage.startnow.title') }}</div>
-          <div class="content">{{ $t('homepage.startnow.intro') }}</div>
+          <div class="title">
+            {{ $t('homepage.startnow.title') }}
+          </div>
+          <div class="content">
+            {{ $t('homepage.startnow.intro') }}
+          </div>
           <div class="button-container margin-top center">
-            <el-button type="primary" size="large" class="start-to-use-btn" @click="login">{{
-              $t('homepage.start')
-            }}</el-button>
+            <el-button type="primary" size="large" class="start-to-use-btn" @click="login">
+              {{
+                $t('homepage.start')
+              }}
+            </el-button>
           </div>
         </div>
       </el-row>
     </div>
   </div>
 </template>
-
-<script>
-import utils from '@/utils/util.js'
-// import LanguageSelector from '@/components/common/LanguageSelector.vue'
-export default {
-  name: 'Homepage',
-  components: {
-    // LanguageSelector
-  },
-  data() {
-    return {
-      lang: localStorage['locale'] || utils.getLang()
-      // isInMobile: utils.isInMobile()
-    }
-  },
-  created() {
-    if (this.lang !== 'cn') {
-      utils.changeMetaForI18n()
-    }
-  },
-  mounted() {
-    if (this.$store.get('user')) {
-      const user = this.$store.get('user')
-      let lastBoard = this.$store.get('lastBoard-' + user.id)
-      if (!lastBoard) {
-        this.$router.push({ name: 'MyProjects' })
-      } else {
-        const { projectId, sprintId } = lastBoard
-        this.$router.push({
-          name: 'Board',
-          params: { projectId, sprintId }
-        })
-      }
-    }
-  },
-  methods: {
-    login() {
-      this.$router.push({ name: 'Login' })
-    }
-  }
-}
-</script>
 
 <!-- <style lang="less">
 .qr-popover-container.el-popover {

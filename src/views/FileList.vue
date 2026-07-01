@@ -1,230 +1,15 @@
-<template>
-  <div class="project-files-page page">
-    <div class="filter-row">
-      <div class="left-part">
-        <el-button
-          :disabled="!project.isDeveloper"
-          text
-          type="primary"
-          @click="newFolder"
-          icon="CirclePlusFilled"
-          class="text-icon-btn new-folder-btn"
-          >{{ $t('fileList.header.newFolder') }}</el-button
-        >
-        <el-upload
-          :action="uploadParams.uploadActionUrl"
-          :before-upload="initUploadParams"
-          :data="uploadParams"
-          multiple
-          :limit="5"
-          :on-exceed="onExceed"
-          :on-success="fileUploadSuccess"
-          :show-file-list="false">
-          <el-button
-            :disabled="!project.isDeveloper"
-            :loading="uploading"
-            text
-            type="primary"
-            icon="UploadFilled"
-            class="text-icon-btn"
-            >{{ $t('fileList.header.uploadFile') }}</el-button
-          >
-        </el-upload>
-      </div>
-      <div class="right-part">
-        <div class="summary-info">
-          <el-icon v-if="loading" class="is-loading refresh-btn">
-            <Loading />
-          </el-icon>
-          <el-icon v-else @click="refreshFileList" class="refresh-btn">
-            <Refresh />
-          </el-icon>
-          <span class="item-count">{{
-            filter.keyword
-              ? $t('common.filter.matchedResults', { count: totalElements })
-              : $t('fileList.header.folderOrFiles', { count: totalElements })
-          }}</span>
-        </div>
-        <el-form-item class="mb-0!">
-          <el-input
-            class="search-input"
-            v-model="filter.keyword"
-            clearable
-            prefix-icon="Search"
-            :placeholder="$t('fileList.header.search')"
-            @input="inputChanged"></el-input>
-        </el-form-item>
-      </div>
-    </div>
-    <breadcrumb v-if="breadcrumb && breadcrumb.length" :breadcrumb="breadcrumb" class="pl-18px" />
-    <div class="main">
-      <el-scrollbar ref="fileListContainer" height="600px" @end-reached="loadMore">
-        <el-table
-          :data="files"
-          v-loading="loading"
-          row-class-name="file-row clickable"
-          :show-header="true"
-          @row-click="fileClicked">
-          <el-table-column
-            :label="$t('fileList.list.name')"
-            show-overflow-tooltip
-            :min-width="isInMobile ? 150 : 220"
-            class-name="icon-name-column">
-            <template #default="scope">
-              <div
-                :class="`icon-name-container clickable ${draggedFileIndex == scope.$index ? 'dragged' : ''} 
-                  ${dragoverFileIndex == scope.$index ? 'dragover' : ''}`"
-                draggable="true"
-                @dragstart="dragstart"
-                @dragend="dragend"
-                @dragover="dragover"
-                @dragenter="dragenter"
-                @dragleave="dragleave"
-                @drop="fileDropped"
-                :data-index="scope.$index">
-                <div class="file-icon-container">
-                  <img
-                    v-if="scope.row.folder"
-                    draggable="false"
-                    class="folder-icon-img"
-                    src="/src/assets/images/folder.png" />
-                  <el-image
-                    v-else-if="scope.row.type === 'IMAGE'"
-                    fit="contain"
-                    :src="scope.row.url"
-                    class="file-thumbnail" />
-                  <file-icon v-else :type="scope.row.type" size="small" />
-                </div>
-                <div class="file-name-container">
-                  <el-input
-                    v-if="editingFile?.id === scope.row.id"
-                    v-model="scope.row.name"
-                    :ref="`fileNameInput-${editingFile.id}`"
-                    size="default"
-                    class="file-name-input"
-                    @keyup.enter="finishEditingFile"
-                    @keyup.esc="discardEditingFile"
-                    @blur="finishEditingFile"
-                    @click.native.stop />
-                  <span
-                    v-else
-                    class="file-name"
-                    v-html="scope.row.nameHighlightLabel || scope.row.name"
-                    :data-index="scope.$index"></span>
-                </div>
-              </div>
-            </template>
-          </el-table-column>
-          <el-table-column
-            v-if="!isInMobile"
-            prop="createdTimeFormatted"
-            :label="$t('fileList.list.createdTime')"
-            min-width="80">
-          </el-table-column>
-          <el-table-column
-            v-if="!isInMobile"
-            :label="$t('fileList.list.creator')"
-            min-width="50"
-            class-name="owner-column">
-            <template #default="scope">
-              <avatar
-                :name="scope.row.createdBy.nickname"
-                :size="22"
-                :src="scope.row.createdBy.avatarUrl"
-                showName></avatar>
-            </template>
-          </el-table-column>
-          <el-table-column prop="sizeFormatted" :label="$t('fileList.list.size')" min-width="40" align="right">
-          </el-table-column>
-          <el-table-column v-if="project.isDeveloper" :label="$t('common.actions')" width="80" align="center">
-            <template #default="scope">
-              <el-dropdown trigger="click" placement="bottom">
-                <div class="more-action-icon" @click.stop>
-                  <el-icon><MoreFilled /></el-icon>
-                </div>
-                <template #dropdown>
-                  <el-dropdown-menu>
-                    <el-dropdown-item icon="Edit" @click.native="editFile(scope.$index, scope.row, false)">{{
-                      $t('common.rename')
-                    }}</el-dropdown-item>
-                    <el-dropdown-item
-                      v-if="!scope.row.folder"
-                      icon="Download"
-                      @click.native="downloadFile(scope.row)"
-                      >{{ $t('common.download') }}</el-dropdown-item
-                    >
-                    <el-dropdown-item icon="Delete" @click.native="deleteFile(scope.$index, scope.row)">{{
-                      $t('common.delete')
-                    }}</el-dropdown-item>
-                  </el-dropdown-menu>
-                </template>
-              </el-dropdown>
-            </template>
-          </el-table-column>
-          <template v-slot:empty>
-            <el-empty
-              :image-size="100"
-              :description="folderId ? $t('fileList.list.noFileInFolder') : $t('fileList.list.noFileInProject')">
-              <el-upload
-                :action="uploadParams.uploadActionUrl"
-                :before-upload="initUploadParams"
-                :data="uploadParams"
-                multiple
-                :limit="5"
-                :on-exceed="onExceed"
-                :on-success="fileUploadSuccess"
-                :show-file-list="false">
-                <el-button
-                  :disabled="!project.isDeveloper"
-                  :loading="uploading"
-                  type="primary"
-                  icon="UploadFilled"
-                  class="text-icon-btn"
-                  >{{ $t('fileList.header.uploadFile') }}</el-button
-                >
-              </el-upload>
-            </el-empty>
-          </template>
-        </el-table>
-      </el-scrollbar>
-      <el-image-viewer
-        v-if="previewingImg"
-        :url-list="imgPreviewSrcList"
-        :infinite="false"
-        :hide-on-click-modal="true"
-        :initial-index="imgPreviewIndex"
-        @close="closeImgPreview" />
-      <el-dialog
-        v-if="videoPlaying"
-        v-model="videoDialogVisible"
-        :title="videoPlaying?.name"
-        draggable
-        align-center
-        width="680px"
-        class="video-preview-dialog"
-        @close="videoPlaying = null">
-        <video v-if="videoPlaying.type == 'VIDEO'" :src="videoPlaying.url" controls class="w-full"></video>
-        <audio v-else-if="videoPlaying.type == 'AUDIO'" :src="videoPlaying.url" controls class="w-full"></audio>
-      </el-dialog>
-      <OfficeViewer v-if="officeFile" :file="officeFile" @close="officeFile = null" />
-      <PdfViewer v-if="pdfFile" :file="pdfFile" @close="pdfFile = null" />
-    </div>
-  </div>
-</template>
-
 <script>
-import Breadcrumb from '@/components/common/Breadcrumb.vue'
-import { fileApi } from '@/api/file.js'
-import uploader from '@/utils/uploader.js'
-import highlight from '@/utils/highlight.js'
-import FileIcon from '@/components/common/FileIcon.vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { filesize } from 'filesize'
-import { ElMessageBox } from 'element-plus'
-import utils from '@/utils/util.js'
+import { fileApi } from '@/api/file.js'
 import Avatar from '@/components/common/Avatar.vue'
-import { ElMessage } from 'element-plus'
+import Breadcrumb from '@/components/common/Breadcrumb.vue'
+import FileIcon from '@/components/common/FileIcon.vue'
 import OfficeViewer from '@/components/common/OfficeViewer.vue'
 import PdfViewer from '@/components/common/PdfViewer.vue'
+import highlight from '@/utils/highlight.js'
+import uploader from '@/utils/uploader.js'
+import utils from '@/utils/util.js'
 import util from '@/utils/util.js'
 
 export default {
@@ -234,7 +19,7 @@ export default {
     Breadcrumb,
     FileIcon,
     OfficeViewer,
-    PdfViewer
+    PdfViewer,
   },
   data() {
     return {
@@ -253,7 +38,7 @@ export default {
         keyword: null,
         targetType: this.$route.query.targetType || 'PROJECT_FILE',
         page: 1,
-        pageSize: 20
+        pageSize: 20,
       },
       totalElements: 0,
       totalPages: 0,
@@ -267,7 +52,7 @@ export default {
       videoDialogVisible: false,
       officeFile: null,
       pdfFile: null,
-      fileIdUrlMap: {}
+      fileIdUrlMap: {},
     }
   },
   created() {
@@ -302,15 +87,16 @@ export default {
     insertBreadcrumbNode(folder) {
       this.breadcrumb.unshift({
         label: folder.name,
-        route: { name: 'Folder', params: { folderId: folder.id } }
+        route: { name: 'Folder', params: { folderId: folder.id } },
       })
 
       if (folder.parent) {
         this.insertBreadcrumbNode(folder.parent)
-      } else {
+      }
+      else {
         this.breadcrumb.unshift({
           label: this.$t('fileList.files'),
-          route: { name: 'FileList', params: { projectId: this.projectId } }
+          route: { name: 'FileList', params: { projectId: this.projectId } },
         })
       }
     },
@@ -353,7 +139,8 @@ export default {
     formatFile(file) {
       if (file.size) {
         file.sizeFormatted = filesize(file.size, { round: 1 })
-      } else {
+      }
+      else {
         file.sizeFormatted = '--'
       }
 
@@ -377,13 +164,15 @@ export default {
         this.filter.parentId = null
         this.breadcrumb = []
         this.loadFiles()
-      } else {
+      }
+      else {
         if (this.folderId) {
           this.$router.push({
             name: 'FileList',
-            params: { projectId: this.projectId }
+            params: { projectId: this.projectId },
           })
-        } else {
+        }
+        else {
           this.filter.rootLevel = true
           this.filter.parentId = null
           this.loadFolder()
@@ -419,10 +208,11 @@ export default {
         fileApi.save(draggedFile).then((res) => {
           this.files.splice(sourceFileIndex, 1)
           ElMessage.success({
-            message: this.$t('fileList.msg.fileMoved')
+            message: this.$t('fileList.msg.fileMoved'),
           })
         })
-      } else {
+      }
+      else {
         console.log('Target dropped file is not a folder or is itself, event ignored')
       }
     },
@@ -430,7 +220,7 @@ export default {
       let folder = {
         folder: true,
         name: this.$t('fileList.msg.newFolderName'),
-        projectId: this.projectId
+        projectId: this.projectId,
       }
 
       if (this.folderId) {
@@ -485,7 +275,7 @@ export default {
         this.files.splice(index, 1, savedFile)
         this.formatFile(savedFile)
         ElMessage.success({
-          message: this.$t('fileList.msg.fileSaved')
+          message: this.$t('fileList.msg.fileSaved'),
         })
         this.saving = false
       })
@@ -496,26 +286,27 @@ export default {
       if (row.folder) {
         type = this.$t('fileList.folder')
         confirmMsg = this.$t('fileList.msg.delFolderConfirmMsg', {
-          name: row.name
+          name: row.name,
         })
-      } else {
+      }
+      else {
         type = this.$t('fileList.file')
         confirmMsg = this.$t('fileList.msg.delFileConfirmMsg', {
-          name: row.name
+          name: row.name,
         })
       }
 
-      ElMessageBox.confirm(confirmMsg, this.$t('fileList.msg.delConfirmTitle', { type: type }), {
+      ElMessageBox.confirm(confirmMsg, this.$t('fileList.msg.delConfirmTitle', { type }), {
         type: 'warning',
         dangerouslyUseHTMLString: true,
-        draggable: true
+        draggable: true,
       })
         .then(() => {
           fileApi.delete(row.id).then((response) => {
             this.files.splice(index, 1)
             this.totalElements--
             ElMessage.success({
-              message: this.$t('fileList.msg.delSuccess', { type: type })
+              message: this.$t('fileList.msg.delSuccess', { type }),
             })
           })
         })
@@ -526,12 +317,15 @@ export default {
     fileClicked(file) {
       if (file.folder) {
         this.$router.push({ name: 'Folder', params: { folderId: file.id } })
-      } else if (file.type === 'IMAGE') {
+      }
+      else if (file.type === 'IMAGE') {
         this.previewImg(file)
-      } else if (file.type == 'VIDEO' || file.type == 'AUDIO') {
+      }
+      else if (file.type == 'VIDEO' || file.type == 'AUDIO') {
         this.videoPlaying = file
         this.videoDialogVisible = true
-      } else if (file.type == 'WORD' || file.type == 'PPT' || file.type == 'EXCEL') {
+      }
+      else if (file.type == 'WORD' || file.type == 'PPT' || file.type == 'EXCEL') {
         // For Office files, we cannot preview them for now, so we download them instead
         this.downloadFile(file)
 
@@ -544,9 +338,11 @@ export default {
         // } else {
         //   this.officeFile = file
         // }
-      } else if (file.type == 'PDF') {
+      }
+      else if (file.type == 'PDF') {
         this.pdfFile = file
-      } else {
+      }
+      else {
         this.downloadFile(file)
       }
     },
@@ -580,10 +376,11 @@ export default {
       const tooLarge = file.size / 1024 / 1024 > 100
       if (tooLarge) {
         ElMessage.warning({
-          message: this.$t('fileList.msg.fileSizeLimit')
+          message: this.$t('fileList.msg.fileSizeLimit'),
         })
         return false
-      } else {
+      }
+      else {
         this.uploading = true
 
         return uploader
@@ -603,13 +400,13 @@ export default {
       if (files.length > 5) {
         ElMessage.warning({
           message: this.$t('fileList.msg.tooManyFilesToUpload', {
-            count: files.length
-          })
+            count: files.length,
+          }),
         })
       }
     },
 
-    fileUploadSuccess: function (uploadRes, file) {
+    fileUploadSuccess(uploadRes, file) {
       const fileDto = {
         name: file.name,
         fullPath: uploadRes || this.fileIdUrlMap[file.uid || file.lastModified] || this.uploadParams.targetFileUrl,
@@ -619,7 +416,7 @@ export default {
         projectId: this.projectId,
         storageProvider: this.uploadParams.provider,
         urlPrefix: this.uploadParams.urlPrefix,
-        parent: this.folderId ? { id: this.folderId } : null
+        parent: this.folderId ? { id: this.folderId } : null,
       }
 
       fileApi
@@ -627,24 +424,261 @@ export default {
         .then((res) => {
           let savedFile = this.formatFile(res.data)
           ElMessage.success({
-            message: this.$t('fileList.msg.fileUploaded')
+            message: this.$t('fileList.msg.fileUploaded'),
           })
 
           // Insert the new file right after all the folders
-          const lastFolderIndex = this.files.findLastIndex((f) => f.folder)
+          const lastFolderIndex = this.files.findLastIndex(f => f.folder)
           if (lastFolderIndex !== -1) {
             this.files.splice(lastFolderIndex + 1, 0, savedFile)
-          } else {
+          }
+          else {
             this.files.unshift(savedFile)
           }
         })
         .finally(() => {
           this.uploading = false
         })
-    }
-  }
+    },
+  },
 }
 </script>
+
+<template>
+  <div class="project-files-page page">
+    <div class="filter-row">
+      <div class="left-part">
+        <el-button
+          :disabled="!project.isDeveloper"
+          text
+          type="primary"
+          icon="CirclePlusFilled"
+          class="text-icon-btn new-folder-btn"
+          @click="newFolder"
+        >
+          {{ $t('fileList.header.newFolder') }}
+        </el-button>
+        <el-upload
+          :action="uploadParams.uploadActionUrl"
+          :before-upload="initUploadParams"
+          :data="uploadParams"
+          multiple
+          :limit="5"
+          :on-exceed="onExceed"
+          :on-success="fileUploadSuccess"
+          :show-file-list="false"
+        >
+          <el-button
+            :disabled="!project.isDeveloper"
+            :loading="uploading"
+            text
+            type="primary"
+            icon="UploadFilled"
+            class="text-icon-btn"
+          >
+            {{ $t('fileList.header.uploadFile') }}
+          </el-button>
+        </el-upload>
+      </div>
+      <div class="right-part">
+        <div class="summary-info">
+          <el-icon v-if="loading" class="is-loading refresh-btn">
+            <Loading />
+          </el-icon>
+          <el-icon v-else class="refresh-btn" @click="refreshFileList">
+            <Refresh />
+          </el-icon>
+          <span class="item-count">{{
+            filter.keyword
+              ? $t('common.filter.matchedResults', { count: totalElements })
+              : $t('fileList.header.folderOrFiles', { count: totalElements })
+          }}</span>
+        </div>
+        <el-form-item class="mb-0!">
+          <el-input
+            v-model="filter.keyword"
+            class="search-input"
+            clearable
+            prefix-icon="Search"
+            :placeholder="$t('fileList.header.search')"
+            @input="inputChanged"
+          />
+        </el-form-item>
+      </div>
+    </div>
+    <Breadcrumb v-if="breadcrumb && breadcrumb.length" :breadcrumb="breadcrumb" class="pl-18px" />
+    <div class="main">
+      <el-scrollbar ref="fileListContainer" height="600px" @end-reached="loadMore">
+        <el-table
+          v-loading="loading"
+          :data="files"
+          row-class-name="file-row clickable"
+          :show-header="true"
+          @row-click="fileClicked"
+        >
+          <el-table-column
+            :label="$t('fileList.list.name')"
+            show-overflow-tooltip
+            :min-width="isInMobile ? 150 : 220"
+            class-name="icon-name-column"
+          >
+            <template #default="scope">
+              <div
+                :class="`icon-name-container clickable ${draggedFileIndex == scope.$index ? 'dragged' : ''}
+                  ${dragoverFileIndex == scope.$index ? 'dragover' : ''}`"
+                draggable="true"
+                :data-index="scope.$index"
+                @dragstart="dragstart"
+                @dragend="dragend"
+                @dragover="dragover"
+                @dragenter="dragenter"
+                @dragleave="dragleave"
+                @drop="fileDropped"
+              >
+                <div class="file-icon-container">
+                  <img
+                    v-if="scope.row.folder"
+                    draggable="false"
+                    class="folder-icon-img"
+                    src="/src/assets/images/folder.png"
+                  >
+                  <el-image
+                    v-else-if="scope.row.type === 'IMAGE'"
+                    fit="contain"
+                    :src="scope.row.url"
+                    class="file-thumbnail"
+                  />
+                  <FileIcon v-else :type="scope.row.type" size="small" />
+                </div>
+                <div class="file-name-container">
+                  <el-input
+                    v-if="editingFile?.id === scope.row.id"
+                    :ref="`fileNameInput-${editingFile.id}`"
+                    v-model="scope.row.name"
+                    size="default"
+                    class="file-name-input"
+                    @keyup.enter="finishEditingFile"
+                    @keyup.esc="discardEditingFile"
+                    @blur="finishEditingFile"
+                    @click.native.stop
+                  />
+                  <span
+                    v-else
+                    class="file-name"
+                    :data-index="scope.$index"
+                    v-html="scope.row.nameHighlightLabel || scope.row.name"
+                  />
+                </div>
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column
+            v-if="!isInMobile"
+            prop="createdTimeFormatted"
+            :label="$t('fileList.list.createdTime')"
+            min-width="80"
+          />
+          <el-table-column
+            v-if="!isInMobile"
+            :label="$t('fileList.list.creator')"
+            min-width="50"
+            class-name="owner-column"
+          >
+            <template #default="scope">
+              <Avatar
+                :name="scope.row.createdBy.nickname"
+                :size="22"
+                :src="scope.row.createdBy.avatarUrl"
+                show-name
+              />
+            </template>
+          </el-table-column>
+          <el-table-column prop="sizeFormatted" :label="$t('fileList.list.size')" min-width="40" align="right" />
+          <el-table-column v-if="project.isDeveloper" :label="$t('common.actions')" width="80" align="center">
+            <template #default="scope">
+              <el-dropdown trigger="click" placement="bottom">
+                <div class="more-action-icon" @click.stop>
+                  <el-icon><MoreFilled /></el-icon>
+                </div>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item icon="Edit" @click.native="editFile(scope.$index, scope.row, false)">
+                      {{
+                        $t('common.rename')
+                      }}
+                    </el-dropdown-item>
+                    <el-dropdown-item
+                      v-if="!scope.row.folder"
+                      icon="Download"
+                      @click.native="downloadFile(scope.row)"
+                    >
+                      {{ $t('common.download') }}
+                    </el-dropdown-item>
+                    <el-dropdown-item icon="Delete" @click.native="deleteFile(scope.$index, scope.row)">
+                      {{
+                        $t('common.delete')
+                      }}
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+            </template>
+          </el-table-column>
+          <template #empty>
+            <el-empty
+              :image-size="100"
+              :description="folderId ? $t('fileList.list.noFileInFolder') : $t('fileList.list.noFileInProject')"
+            >
+              <el-upload
+                :action="uploadParams.uploadActionUrl"
+                :before-upload="initUploadParams"
+                :data="uploadParams"
+                multiple
+                :limit="5"
+                :on-exceed="onExceed"
+                :on-success="fileUploadSuccess"
+                :show-file-list="false"
+              >
+                <el-button
+                  :disabled="!project.isDeveloper"
+                  :loading="uploading"
+                  type="primary"
+                  icon="UploadFilled"
+                  class="text-icon-btn"
+                >
+                  {{ $t('fileList.header.uploadFile') }}
+                </el-button>
+              </el-upload>
+            </el-empty>
+          </template>
+        </el-table>
+      </el-scrollbar>
+      <el-image-viewer
+        v-if="previewingImg"
+        :url-list="imgPreviewSrcList"
+        :infinite="false"
+        :hide-on-click-modal="true"
+        :initial-index="imgPreviewIndex"
+        @close="closeImgPreview"
+      />
+      <el-dialog
+        v-if="videoPlaying"
+        v-model="videoDialogVisible"
+        :title="videoPlaying?.name"
+        draggable
+        align-center
+        width="680px"
+        class="video-preview-dialog"
+        @close="videoPlaying = null"
+      >
+        <video v-if="videoPlaying.type == 'VIDEO'" :src="videoPlaying.url" controls class="w-full" />
+        <audio v-else-if="videoPlaying.type == 'AUDIO'" :src="videoPlaying.url" controls class="w-full" />
+      </el-dialog>
+      <OfficeViewer v-if="officeFile" :file="officeFile" @close="officeFile = null" />
+      <PdfViewer v-if="pdfFile" :file="pdfFile" @close="pdfFile = null" />
+    </div>
+  </div>
+</template>
 
 <style lang="less" scoped>
 .project-files-page {

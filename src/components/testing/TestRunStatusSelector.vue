@@ -1,3 +1,55 @@
+<script>
+import TestRunStatusIcon from '@/components/testing/TestRunStatusIcon.vue'
+import dict from '@/locales/zh-cn/dict.json'
+
+export default {
+  components: {
+    TestRunStatusIcon,
+  },
+  props: {
+    modelValue: {
+      type: [String, Array],
+      default: '',
+    },
+    placeholder: {
+      type: String,
+      default: '',
+    },
+    clearable: {
+      type: Boolean,
+      default: true,
+    },
+    teleported: {
+      type: Boolean,
+      default: true,
+    },
+    size: {
+      type: String,
+      defaut: 'default',
+    },
+  },
+  emits: ['update:modelValue', 'change'],
+  data() {
+    return {
+      dict,
+    }
+  },
+  computed: {
+    value: {
+      get() {
+        return this.modelValue
+      },
+      set(value) {
+        this.$emit('update:modelValue', value)
+        this.$emit('change', value)
+      },
+    },
+  },
+  mounted() {},
+  methods: {},
+}
+</script>
+
 <template>
   <div class="test-run-status-selector-wrapper">
     <el-select
@@ -7,12 +59,14 @@
       :size="size"
       :fit-input-width="false"
       :teleported="teleported"
-      popper-class="test-run-status-selector">
+      popper-class="test-run-status-selector"
+    >
       <el-option
         v-for="(status, index) in Object.keys(dict.testRunStatuses)"
         :key="index"
         :label="$t(`testRunStatuses.${status}`)"
-        :value="status">
+        :value="status"
+      >
         <div class="status-select-option">
           <TestRunStatusIcon :status="status" />
         </div>
@@ -23,58 +77,6 @@
     </el-select>
   </div>
 </template>
-
-<script>
-import TestRunStatusIcon from '@/components/testing/TestRunStatusIcon.vue'
-import dict from '@/locales/zh-cn/dict.json'
-
-export default {
-  components: {
-    TestRunStatusIcon
-  },
-  props: {
-    modelValue: {
-      type: [String, Array],
-      default: ''
-    },
-    placeholder: {
-      type: String,
-      default: ''
-    },
-    clearable: {
-      type: Boolean,
-      default: true
-    },
-    teleported: {
-      type: Boolean,
-      default: true
-    },
-    size: {
-      type: String,
-      defaut: 'default'
-    }
-  },
-  emits: ['update:modelValue', 'change'],
-  computed: {
-    value: {
-      get() {
-        return this.modelValue
-      },
-      set(value) {
-        this.$emit('update:modelValue', value)
-        this.$emit('change', value)
-      }
-    }
-  },
-  data() {
-    return {
-      dict
-    }
-  },
-  mounted() {},
-  methods: {}
-}
-</script>
 
 <style lang="less">
 .test-run-status-selector-wrapper {

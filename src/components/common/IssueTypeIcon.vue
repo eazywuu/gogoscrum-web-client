@@ -1,28 +1,28 @@
-<template>
-  <div class="issue-type-icon-container">
-    <div :class="`bg-box ${type}`" :title="$t(`issueTypes.${type}`)">
-      <span v-if="type === 'REQUIREMENT'" class="inner-icon iconfont icon-bookmark"></span>
-      <span v-else-if="type === 'TASK'" class="inner-icon iconfont icon-check"></span>
-      <span v-else-if="type === 'BUG'" class="inner-icon iconfont icon-bug"></span>
-    </div>
-  </div>
-</template>
-
 <script>
 export default {
   props: {
     type: {
       type: String,
-      default: 'TASK'
-    }
+      default: 'TASK',
+    },
   },
   data() {
     return {}
   },
   mounted() {},
-  methods: {}
+  methods: {},
 }
 </script>
+
+<template>
+  <div class="issue-type-icon-container">
+    <div :class="`bg-box ${type}`" :title="$t(`issueTypes.${type}`)">
+      <span v-if="type === 'REQUIREMENT'" class="inner-icon iconfont icon-bookmark" />
+      <span v-else-if="type === 'TASK'" class="inner-icon iconfont icon-check" />
+      <span v-else-if="type === 'BUG'" class="inner-icon iconfont icon-bug" />
+    </div>
+  </div>
+</template>
 
 <style lang="less" scoped>
 .issue-type-icon-container {

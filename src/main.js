@@ -1,6 +1,6 @@
 import { createApp } from 'vue'
-import { createModule } from './modules'
 import App from './App.vue'
+import { createModule } from './modules'
 import 'element-plus/theme-chalk/dark/css-vars.css'
 import './styles/dark.less'
 

@@ -1,16 +1,3 @@
-<template>
-  <div v-if="providers.length" class="oauth-logins-container">
-    <el-divider content-position="center" class="title">{{ $t('signin.signinwith') }}</el-divider>
-    <div class="provider-list">
-      <div v-for="provider in providers" :key="provider.name" class="provider-item" @click="startOauth(provider.name)">
-        <el-tooltip :content="provider.displayName" placement="bottom">
-          <img :src="provider.iconUrl" :alt="provider.displayName" class="provider-icon" />
-        </el-tooltip>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script>
 import { userApi } from '@/api/user'
 import utils from '@/utils/util.js'
@@ -20,8 +7,8 @@ export default {
   props: {},
   data() {
     return {
-      lang: localStorage['locale'] || utils.getLang(),
-      providers: []
+      lang: localStorage.locale || utils.getLang(),
+      providers: [],
     }
   },
   created() {
@@ -44,7 +31,7 @@ export default {
       if (this.allProviders?.length) {
         // filter out providers which do not support current language
         this.providers = this.allProviders.filter(
-          (provider) => !provider.languages?.length || provider.languages.includes(this.lang)
+          provider => !provider.languages?.length || provider.languages.includes(this.lang),
         )
       }
     },
@@ -53,10 +40,25 @@ export default {
         console.log('Redirecting to: ', res.data)
         window.location.href = res.data
       })
-    }
-  }
+    },
+  },
 }
 </script>
+
+<template>
+  <div v-if="providers.length" class="oauth-logins-container">
+    <el-divider content-position="center" class="title">
+      {{ $t('signin.signinwith') }}
+    </el-divider>
+    <div class="provider-list">
+      <div v-for="provider in providers" :key="provider.name" class="provider-item" @click="startOauth(provider.name)">
+        <el-tooltip :content="provider.displayName" placement="bottom">
+          <img :src="provider.iconUrl" :alt="provider.displayName" class="provider-icon">
+        </el-tooltip>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style lang="less" scoped>
 .oauth-logins-container {

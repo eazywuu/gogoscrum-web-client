@@ -1,5 +1,5 @@
-import { fileApi } from '@/api/file.js'
 import axios from 'axios'
+import { fileApi } from '@/api/file.js'
 import store from '@/modules/store'
 
 const mimeTypePrefixes = {
@@ -11,10 +11,10 @@ const mimeTypePrefixes = {
   PDF: ['application/pdf'],
   PPT: ['application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation'],
   ZIP: ['application/zip'],
-  RAR: ['application/vnd.rar', 'application/x-rar']
+  RAR: ['application/vnd.rar', 'application/x-rar'],
 }
 
-const getFileType = function (mimeType) {
+function getFileType(mimeType) {
   for (let key in mimeTypePrefixes) {
     let prefixes = mimeTypePrefixes[key]
 
@@ -29,14 +29,14 @@ const getFileType = function (mimeType) {
   return 'OTHER'
 }
 
-const initUploadParams = (file, projectId, targetType) => {
+function initUploadParams(file, projectId, targetType) {
   return new Promise((resolve, reject) => {
     fileApi.getUploadToken(file.name, projectId, targetType).then(
       (res) => {
         const token = res.data
         const uploadParams = {
           ...token,
-          ...token.params
+          ...token.params,
         }
         // remove uploadParams.params as it's already spread into uploadParams
         delete uploadParams.params
@@ -45,15 +45,15 @@ const initUploadParams = (file, projectId, targetType) => {
 
         resolve(uploadParams)
       },
-      function (err) {
+      (err) => {
         console.error('Failed to get upload token:', err)
         reject(err)
-      }
+      },
     )
   })
 }
 
-const upload = function (file, params) {
+function upload(file, params) {
   return new Promise((resolve, reject) => {
     let form = new FormData()
     // Set all parameters except uploadActionUrl as form data
@@ -75,7 +75,7 @@ const upload = function (file, params) {
   })
 }
 
-const uploadFromTinymce = function (blobInfo, progress) {
+function uploadFromTinymce(blobInfo, progress) {
   return new Promise((resolve, reject) => {
     const currentProject = store.get('project')
     initUploadParams({ name: blobInfo.filename() }, currentProject?.id, 'TEXT_EDITOR').then((params) => {
@@ -91,7 +91,7 @@ const uploadFromTinymce = function (blobInfo, progress) {
             projectId: params.projectId,
             targetType: params.targetType,
             storageProvider: params.provider,
-            urlPrefix: params.urlPrefix
+            urlPrefix: params.urlPrefix,
           }
 
           fileApi
@@ -116,5 +116,5 @@ export default {
   getFileType,
   initUploadParams,
   upload,
-  uploadFromTinymce
+  uploadFromTinymce,
 }

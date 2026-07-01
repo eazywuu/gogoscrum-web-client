@@ -1,48 +1,14 @@
-<template>
-  <div class="burndown-chart-page page">
-    <div class="header">
-      <el-radio-group v-model="chartType" @change="chartTypeChanged">
-        <el-radio value="STATUS">{{ $t('burndown.chartByIssue') }}</el-radio>
-        <el-radio value="POINT">{{ $t('burndown.chartByPoint') }}</el-radio>
-      </el-radio-group>
-      <el-select
-        v-model="sprintId"
-        :placeholder="$t('burndown.placeholder')"
-        class="sprint-select"
-        @change="sprintChanged">
-        <el-option v-for="sprint in sprints" :key="sprint.id" :label="sprint.name" :value="sprint.id"> </el-option>
-      </el-select>
-    </div>
-    <div class="main">
-      <div class="chart-title">{{ $t('burndown.title') }}</div>
-      <e-charts v-if="option" class="chart-body" :option="option" />
-      <el-popover
-        :placement="isInMobile ? 'bottom-start' : 'right-end'"
-        :title="$t('burndown.title')"
-        :width="isInMobile ? 300 : 400"
-        trigger="hover"
-        :content="$t('burndown.burndownExplained')">
-        <template #reference>
-          <el-button size="small" icon="QuestionFilled">
-            {{ $t('burndown.whatIsBurndownChart') }}
-          </el-button>
-        </template>
-      </el-popover>
-    </div>
-  </div>
-</template>
-
 <script>
-import ECharts from 'vue-echarts'
 import dayjs from 'dayjs'
-import 'echarts'
+import ECharts from 'vue-echarts'
 import { projectApi } from '@/api/project.js'
 import { sprintApi } from '@/api/sprint.js'
 import utils from '@/utils/util.js'
+import 'echarts'
 
 export default {
   components: {
-    ECharts
+    ECharts,
   },
   data() {
     return {
@@ -61,52 +27,52 @@ export default {
       issues: [],
       option: {
         tooltip: {
-          trigger: 'axis'
+          trigger: 'axis',
         },
         toolbox: {
           feature: {
-            saveAsImage: {}
+            saveAsImage: {},
           },
-          showTitle: true
+          showTitle: true,
         },
         grid: {
           left: '3%',
           right: '4%',
           bottom: '3%',
-          containLabel: true
+          containLabel: true,
         },
         legend: {
           top: 10,
           data: [this.$t('burndown.actual'), this.$t('burndown.reference')],
           textStyle: {
-            color: this.$store.get('darkMode') ? '#ccc' : '#333'
-          }
+            color: this.$store.get('darkMode') ? '#ccc' : '#333',
+          },
         },
         xAxis: {
           type: 'category',
           boundaryGap: false,
           axisLabel: {
-            rotate: 0
+            rotate: 0,
           },
-          data: []
+          data: [],
         },
         yAxis: {
           type: 'value',
-          data: []
+          data: [],
         },
         series: [
           {
             name: this.$t('burndown.actual'),
             type: 'line',
-            data: []
+            data: [],
           },
           {
             name: this.$t('burndown.reference'),
             type: 'line',
-            data: []
-          }
-        ]
-      }
+            data: [],
+          },
+        ],
+      },
     }
   },
   mounted() {
@@ -118,14 +84,16 @@ export default {
   methods: {
     loadProject() {
       projectApi.getById(this.projectId).then((res) => {
-        this.sprints = res.data.sprints.filter((sprint) => !sprint.backlog)
-        const sprint = this.sprints.find((sprint) => sprint.id == this.sprintId)
+        this.sprints = res.data.sprints.filter(sprint => !sprint.backlog)
+        const sprint = this.sprints.find(sprint => sprint.id == this.sprintId)
 
         if (sprint?.id) {
           this.sprintId = sprint.id
-        } else if (this.sprints.length > 0) {
+        }
+        else if (this.sprints.length > 0) {
           this.sprintId = this.sprints[0]?.id
-        } else {
+        }
+        else {
           this.sprintId = null
           console.warn('The project has no sprint')
         }
@@ -229,7 +197,8 @@ export default {
       if (this.issues.length && this.dateList.length) {
         if (this.chartType == 'POINT') {
           this.chartByPoints()
-        } else {
+        }
+        else {
           this.chartByIssues()
         }
       }
@@ -280,10 +249,52 @@ export default {
       }
       amountList.push(0)
       return amountList
-    }
-  }
+    },
+  },
 }
 </script>
+
+<template>
+  <div class="burndown-chart-page page">
+    <div class="header">
+      <el-radio-group v-model="chartType" @change="chartTypeChanged">
+        <el-radio value="STATUS">
+          {{ $t('burndown.chartByIssue') }}
+        </el-radio>
+        <el-radio value="POINT">
+          {{ $t('burndown.chartByPoint') }}
+        </el-radio>
+      </el-radio-group>
+      <el-select
+        v-model="sprintId"
+        :placeholder="$t('burndown.placeholder')"
+        class="sprint-select"
+        @change="sprintChanged"
+      >
+        <el-option v-for="sprint in sprints" :key="sprint.id" :label="sprint.name" :value="sprint.id" />
+      </el-select>
+    </div>
+    <div class="main">
+      <div class="chart-title">
+        {{ $t('burndown.title') }}
+      </div>
+      <ECharts v-if="option" class="chart-body" :option="option" />
+      <el-popover
+        :placement="isInMobile ? 'bottom-start' : 'right-end'"
+        :title="$t('burndown.title')"
+        :width="isInMobile ? 300 : 400"
+        trigger="hover"
+        :content="$t('burndown.burndownExplained')"
+      >
+        <template #reference>
+          <el-button size="small" icon="QuestionFilled">
+            {{ $t('burndown.whatIsBurndownChart') }}
+          </el-button>
+        </template>
+      </el-popover>
+    </div>
+  </div>
+</template>
 
 <style lang="less" scoped>
 .burndown-chart-page {

@@ -1,69 +1,19 @@
-<template>
-  <div class="transfer-project-container">
-    <el-dialog
-      :title="$t('transferProject.dialogTitle')"
-      v-model="dialogVisible"
-      width="480px"
-      :fullscreen="isInMobile"
-      :draggable="true"
-      @close="$emit('transferDialogClosed')">
-      <el-form ref="projectTransferForm" :model="transferProjectForm" :rules="rules" label-width="68px">
-        <el-form-item :label="$t('transferProject.owner')" prop="owner">
-          <el-select
-            v-model="transferProjectForm.owner"
-            value-key="id"
-            :placeholder="$t('transferProject.ownerPlaceholder')"
-            filterable
-            clearable
-            :class="transferProjectForm.owner ? 'has-owner-avatar' : ''">
-            <template #prefix>
-              <avatar
-                v-if="transferProjectForm.owner"
-                :name="transferProjectForm.owner.nickname"
-                :size="22"
-                :src="transferProjectForm.owner.avatarUrl"></avatar>
-            </template>
-
-            <el-option
-              v-for="member in project.projectMembers"
-              :key="member.id"
-              :label="member.user.nickname"
-              :value="member.user"
-              :disabled="member.user.id == currentUser.id">
-              <avatar :name="member.user.nickname" :size="22" showName :src="member.user.avatarUrl"></avatar>
-            </el-option>
-          </el-select>
-        </el-form-item>
-        <el-form-item>
-          <el-checkbox v-model="transferProjectForm.quit">{{ $t('transferProject.quit') }}</el-checkbox>
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button size="default" class="no-border" @click="dialogVisible = false">{{ $t('common.cancel') }}</el-button>
-        <el-button size="default" type="primary" class="no-border" @click="savedProject">{{
-          $t('common.save')
-        }}</el-button>
-      </template>
-    </el-dialog>
-  </div>
-</template>
-
 <script>
-import { projectApi } from '@/api/project.js'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { projectApi } from '@/api/project.js'
 import Avatar from '@/components/common/Avatar.vue'
 import utils from '@/utils/util.js'
 
 export default {
-  name: 'transferProject',
+  name: 'TransferProject',
   components: {
-    Avatar
+    Avatar,
   },
   props: {
     projectId: {
       type: String,
-      default: null
-    }
+      default: null,
+    },
   },
   data() {
     return {
@@ -73,17 +23,17 @@ export default {
       dialogVisible: true,
       transferProjectForm: {
         owner: null,
-        quit: false
+        quit: false,
       },
       rules: {
         owner: [
           {
             required: true,
             message: this.$t('transferProject.msg.ownerMissing'),
-            trigger: 'blur'
-          }
-        ]
-      }
+            trigger: 'blur',
+          },
+        ],
+      },
     }
   },
   created() {
@@ -97,24 +47,24 @@ export default {
       })
     },
     savedProject() {
-      this.$refs['projectTransferForm'].validate((valid) => {
+      this.$refs.projectTransferForm.validate((valid) => {
         if (!valid) {
           ElMessage.error({
-            message: this.$t('common.msg.formValidationFail')
+            message: this.$t('common.msg.formValidationFail'),
           })
-          return
-        } else {
+        }
+        else {
           ElMessageBox.confirm(
             this.$t('transferProject.msg.transferConfirmMsg', {
               projectName: this.project.name,
-              newOwnerName: this.transferProjectForm.owner.nickname
+              newOwnerName: this.transferProjectForm.owner.nickname,
             }),
             this.$t('transferProject.msg.transferConfirmTitle'),
             {
               type: 'warning',
               dangerouslyUseHTMLString: true,
-              draggable: true
-            }
+              draggable: true,
+            },
           )
             .then(() => {
               projectApi
@@ -123,12 +73,13 @@ export default {
                   ElMessage.success({
                     message: this.transferProjectForm.quit
                       ? this.$t('transferProject.msg.transferAndQuitSuccess')
-                      : this.$t('transferProject.msg.transferSuccess')
+                      : this.$t('transferProject.msg.transferSuccess'),
                   })
 
                   if (this.transferProjectForm.quit) {
                     this.$emit('projectQuit', res.data)
-                  } else {
+                  }
+                  else {
                     this.$emit('projectSaved', res.data)
                   }
 
@@ -140,10 +91,70 @@ export default {
             })
         }
       })
-    }
-  }
+    },
+  },
 }
 </script>
+
+<template>
+  <div class="transfer-project-container">
+    <el-dialog
+      v-model="dialogVisible"
+      :title="$t('transferProject.dialogTitle')"
+      width="480px"
+      :fullscreen="isInMobile"
+      :draggable="true"
+      @close="$emit('transferDialogClosed')"
+    >
+      <el-form ref="projectTransferForm" :model="transferProjectForm" :rules="rules" label-width="68px">
+        <el-form-item :label="$t('transferProject.owner')" prop="owner">
+          <el-select
+            v-model="transferProjectForm.owner"
+            value-key="id"
+            :placeholder="$t('transferProject.ownerPlaceholder')"
+            filterable
+            clearable
+            :class="transferProjectForm.owner ? 'has-owner-avatar' : ''"
+          >
+            <template #prefix>
+              <Avatar
+                v-if="transferProjectForm.owner"
+                :name="transferProjectForm.owner.nickname"
+                :size="22"
+                :src="transferProjectForm.owner.avatarUrl"
+              />
+            </template>
+
+            <el-option
+              v-for="member in project.projectMembers"
+              :key="member.id"
+              :label="member.user.nickname"
+              :value="member.user"
+              :disabled="member.user.id == currentUser.id"
+            >
+              <Avatar :name="member.user.nickname" :size="22" show-name :src="member.user.avatarUrl" />
+            </el-option>
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-checkbox v-model="transferProjectForm.quit">
+            {{ $t('transferProject.quit') }}
+          </el-checkbox>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button size="default" class="no-border" @click="dialogVisible = false">
+          {{ $t('common.cancel') }}
+        </el-button>
+        <el-button size="default" type="primary" class="no-border" @click="savedProject">
+          {{
+            $t('common.save')
+          }}
+        </el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
 
 <style lang="less" scoped>
 .transfer-project-container {
